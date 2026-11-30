@@ -3,6 +3,7 @@ import { CalendarEvent, Category, Task } from '../types';
 import {
     buildCalendarItems, buildGasScript, canEnableBoard, fingerprint, isValidGasUrl,
     applySettings, parseSettings, sendToCalendar, EMPTY_SETTINGS,
+    applyPickBoard, parsePick, pickTasks, setPicked, EMPTY_PICK,
 } from './calendarSync';
 import { DEFAULT_APP_NAME } from './constants';
 
@@ -93,6 +94,42 @@ describe('設定', () => {
         const s = applySettings(applySettings(onA, form, 'A', 'B'), form, 'B', 'A');
         expect(s.boards).toEqual(['A']);
         expect(s.renamedFrom).toEqual({});
+    });
+});
+
+describe('カードごとの同期', () => {
+    const a = task({ id: 'a' });
+    const b = task({ id: 'b' });
+
+    it('「全部同期」のボードでは、ON/OFF に関係なく全部を残す', () => {
+        expect(pickTasks([a, b], { boards: ['別'], taskIds: ['a'] }, 'A')).toEqual([a, b]);
+    });
+    it('「ONの物だけ」のボードでは、ON のタスクだけを残す', () => {
+        expect(pickTasks([a, b], { boards: ['A'], taskIds: ['b'] }, 'A')).toEqual([b]);
+    });
+    it('「ONの物だけ」で ON が無ければ、空になる', () => {
+        expect(pickTasks([a, b], { boards: ['A'], taskIds: [] }, 'A')).toEqual([]);
+    });
+    it.each([null, '{', 'null', '[]', '{"boards":1,"taskIds":"a"}'])('壊れた値は空として読む: %s', json => {
+        expect(parsePick(json)).toEqual(EMPTY_PICK);
+    });
+    it('文字列でない要素を除いて読む', () => {
+        expect(parsePick('{"boards":["A",1],"taskIds":["a",null]}')).toEqual({ boards: ['A'], taskIds: ['a'] });
+    });
+    it('ON にしたタスクを、重複させずに覚える', () => {
+        const pick = setPicked(setPicked(EMPTY_PICK, 'a', true), 'a', true);
+        expect(pick.taskIds).toEqual(['a']);
+    });
+    it('OFF にすると、そのタスクだけを外す', () => {
+        expect(setPicked({ boards: ['A'], taskIds: ['a', 'b'] }, 'a', false)).toEqual({ boards: ['A'], taskIds: ['b'] });
+    });
+    it('方式は、開いているボードだけに効き、カードの ON/OFF は残す', () => {
+        const on = applyPickBoard({ boards: ['B'], taskIds: ['a'] }, true, 'A', 'A');
+        expect(on).toEqual({ boards: ['B', 'A'], taskIds: ['a'] });
+        expect(applyPickBoard(on, false, 'A', 'A')).toEqual({ boards: ['B'], taskIds: ['a'] });
+    });
+    it('タイトルを変えたら、方式を引き継ぐ', () => {
+        expect(applyPickBoard({ boards: ['A'], taskIds: [] }, true, 'A', 'B').boards).toEqual(['B']);
     });
 });
 

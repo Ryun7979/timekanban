@@ -107,8 +107,11 @@ export const useTaskOperations = ({
         });
     }, [openDialog]);
 
-    const saveTask = useCallback((partialTask: Partial<Task>) => {
-        if (!partialTask.title) return;
+    // 保存したタスクの ID を返す（保存しなければ undefined）
+    const saveTask = useCallback((partialTask: Partial<Task>): string | undefined => {
+        if (!partialTask.title) return undefined;
+
+        const id = partialTask.id || crypto.randomUUID();
 
         if (partialTask.id) {
             // Update
@@ -119,13 +122,14 @@ export const useTaskOperations = ({
             // Create
             const newTask: Task = {
                 ...partialTask as Task,
-                id: crypto.randomUUID(),
+                id,
             };
             const newTasks = [...tasks, newTask];
             updateData({ tasks: newTasks });
             tryAutoSave({ tasks: newTasks });
         }
         closeDialog();
+        return id;
     }, [tasks, updateData, tryAutoSave, closeDialog]);
 
     const deleteTask = useCallback((taskId: string) => {

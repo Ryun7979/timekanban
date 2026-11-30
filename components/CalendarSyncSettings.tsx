@@ -45,6 +45,32 @@ export const CalendarSyncSettings: React.FC<CalendarSyncSettingsProps> = ({ sync
                         未完了のタスクとイベントを、専用のカレンダーに書き出します。カレンダー側の変更は取り込みません。
                         書き出し先は、GASを公開したGoogleアカウントです。URLと合言葉は、このブラウザにだけ保存します。
                     </p>
+                    <fieldset className="space-y-1 text-sm text-slate-700">
+                        <legend className="text-xs font-medium text-slate-600 mb-1">書き出すタスク</legend>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="radio"
+                                name="calendarPick"
+                                checked={!value.pickedOnly}
+                                onChange={() => onChange({ ...value, pickedOnly: false })}
+                            />
+                            全部同期
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="radio"
+                                name="calendarPick"
+                                checked={value.pickedOnly}
+                                onChange={() => onChange({ ...value, pickedOnly: true })}
+                            />
+                            カードの同期がONの物だけ（現在 {sync.pickedCount}件）
+                        </label>
+                        {value.pickedOnly && (
+                            <p className="text-xs text-slate-500">
+                                ONでないタスクの予定は、カレンダーから消えます。ON/OFFは、タスクの詳細画面で切り替えます（このブラウザだけに保存）。イベントは常に書き出します。
+                            </p>
+                        )}
+                    </fieldset>
                     <div className="space-y-1">
                         <Button type="button" variant="secondary" onClick={copyScript} className="w-full text-sm">
                             GASスクリプトをコピー

@@ -2,11 +2,13 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Task, Category, CalendarEvent } from '../types';
 import { createSerialQueue } from '../utils/serialQueue';
 import {
-    applySettings, buildCalendarItems, canEnableBoard, collectKnownIds, fingerprint, isValidGasUrl, parseSettings, sendToCalendar,
+    applyPickBoard, applySettings, buildCalendarItems, canEnableBoard, collectKnownIds, fingerprint, isFinished,
+    isValidGasUrl, parsePick, parseSettings, pickTasks, sendToCalendar, setPicked, CalendarPick,
 } from '../utils/calendarSync';
 
 const SETTINGS_KEY = 'kanban-calendar-sync';
 const SENT_KEY = 'kanban-calendar-sent';
+const PICK_KEY = 'kanban-calendar-pick';
 const DEBOUNCE_MS = 3000;
 const RETRY_MS = 60000;
 
@@ -20,6 +22,7 @@ export interface CalendarForm {
     enabled: boolean;
     url: string;
     secret: string;
+    pickedOnly: boolean; // 「カードの同期がONの物だけ」
 }
 
 const IDLE: CalendarSyncStatus = { state: 'idle', message: '' };
@@ -51,6 +54,7 @@ interface UseCalendarSyncProps {
 /** 変更を Googleカレンダーへ書き出す（一方向）。表示中のデータを読むだけで、変えない */
 export const useCalendarSync = ({ board, tasks, categories, events }: UseCalendarSyncProps) => {
     const [settings, setSettings] = useState(() => parseSettings(localStorage.getItem(SETTINGS_KEY)));
+    const [pick, setPick] = useState(() => parsePick(localStorage.getItem(PICK_KEY)));
     const [status, setStatus] = useState<CalendarSyncStatus>(IDLE);
     const [retryCount, setRetryCount] = useState(0);
     const [enqueue] = useState(createSerialQueue);
@@ -58,18 +62,19 @@ export const useCalendarSync = ({ board, tasks, categories, events }: UseCalenda
     const enabled = settings.boards.includes(board) && canEnableBoard(board) && isValidGasUrl(settings.url);
 
     // 送信の順番が来たときに、最新の内容を送るため
-    const latest = useRef({ board, tasks, categories, events, settings, enabled });
-    latest.current = { board, tasks, categories, events, settings, enabled };
+    const latest = useRef({ board, tasks, categories, events, settings, pick, enabled });
+    latest.current = { board, tasks, categories, events, settings, pick, enabled };
 
     useEffect(() => {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     }, [settings]);
 
     const syncNow = useCallback((options: { manual?: boolean; force?: boolean } = {}) => enqueue(async () => {
-        const { board, tasks, categories, events, settings, enabled } = latest.current;
+        const { board, tasks, categories, events, settings, pick, enabled } = latest.current;
         if (!enabled) return;
 
-        const items = buildCalendarItems(tasks, categories, events);
+        const items = buildCalendarItems(pickTasks(tasks, pick, board), categories, events);
+        // ON を総入れ替えしても別のボードと見なされないよう、絞る前の全件を渡す
         const knownIds = collectKnownIds(tasks, events);
         const renamedFrom = settings.renamedFrom[board];
         const print = `${fingerprint(items, knownIds)}@${settings.url}`;
@@ -111,7 +116,7 @@ export const useCalendarSync = ({ board, tasks, categories, events }: UseCalenda
         if (!enabled) return;
         const timer = setTimeout(() => syncNow(), DEBOUNCE_MS);
         return () => clearTimeout(timer);
-    }, [enabled, board, tasks, categories, events, settings, retryCount, syncNow]);
+    }, [enabled, board, tasks, categories, events, settings, pick, retryCount, syncNow]);
 
     // 待てば直ることがある失敗だけ、やり直す
     useEffect(() => {
@@ -120,11 +125,36 @@ export const useCalendarSync = ({ board, tasks, categories, events }: UseCalenda
         return () => clearTimeout(timer);
     }, [status]);
 
-    const saveSettings = useCallback((form: CalendarForm, oldName: string, newName: string) => {
-        setSettings(prev => applySettings(prev, form, oldName, newName));
+    // 別のタブでの切り替えを取り込む
+    useEffect(() => {
+        const handleStorage = (e: StorageEvent) => {
+            if (e.key === PICK_KEY) setPick(parsePick(e.newValue));
+        };
+        window.addEventListener('storage', handleStorage);
+        return () => window.removeEventListener('storage', handleStorage);
     }, []);
 
-    return { enabled, settings, status, saveSettings, syncNow };
+    // 別のタブでの切り替えを消さないよう、保存済みの値を読み直してから変える
+    const updatePick = useCallback((change: (pick: CalendarPick) => CalendarPick) => {
+        const next = change(parsePick(localStorage.getItem(PICK_KEY)));
+        localStorage.setItem(PICK_KEY, JSON.stringify(next));
+        setPick(next);
+    }, []);
+
+    const setTaskPicked = useCallback((taskId: string, on: boolean) => {
+        updatePick(prev => setPicked(prev, taskId, on));
+    }, [updatePick]);
+
+    const saveSettings = useCallback((form: CalendarForm, oldName: string, newName: string) => {
+        setSettings(prev => applySettings(prev, form, oldName, newName));
+        updatePick(prev => applyPickBoard(prev, form.pickedOnly, oldName, newName));
+    }, [updatePick]);
+
+    const pickedOnly = pick.boards.includes(board);
+    const pickedCount = tasks.filter(t => pick.taskIds.includes(t.id) && !isFinished(t)).length;
+    const isTaskPicked = (taskId?: string) => !!taskId && pick.taskIds.includes(taskId);
+
+    return { enabled, settings, status, pickedOnly, pickedCount, isTaskPicked, setTaskPicked, saveSettings, syncNow };
 };
 
 export type CalendarSync = ReturnType<typeof useCalendarSync>;

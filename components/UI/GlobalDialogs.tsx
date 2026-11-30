@@ -18,7 +18,7 @@ interface GlobalDialogsProps {
     categories: Category[];
     currentDate: Date;
     calendarSync: CalendarSync;
-    saveTask: (task: Partial<Task>) => void;
+    saveTask: (task: Partial<Task>) => string | undefined;
     deleteTask: (taskId: string) => void;
     saveEvent: (event: Partial<CalendarEvent>) => void;
     deleteEvent: (eventId: string) => void;
@@ -99,7 +99,11 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
                         <TaskForm
                             initialTask={props.task}
                             categories={categories}
-                            onSubmit={saveTask}
+                            calendarPicked={calendarSync.enabled && calendarSync.pickedOnly ? calendarSync.isTaskPicked(props.task?.id) : undefined}
+                            onSubmit={(task, picked) => {
+                                const id = saveTask(task);
+                                if (id && picked !== undefined) calendarSync.setTaskPicked(id, picked);
+                            }}
                             onCancel={onClose}
                         />
                         {props.task?.id && (

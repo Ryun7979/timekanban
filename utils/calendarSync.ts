@@ -69,7 +69,7 @@ const withHash = (item: Omit<CalendarItem, 'hash'>): CalendarItem => ({ ...item,
 const taskKey = (t: Task) => `t:${t.id}`;
 const eventKey = (e: CalendarEvent) => `e:${e.id}`;
 
-const isFinished = (t: Task): boolean =>
+export const isFinished = (t: Task): boolean =>
     !!t.isDone || (t.subtasks.length > 0 ? t.subtasks.every(s => s.completed) : !!t.isCompleted);
 
 const NOTE = 'TimeKanban から書き出した予定です（ここでの変更は反映されません）';
@@ -143,6 +143,45 @@ export const applySettings = (
         else renamedFrom[newName] = original;
     }
     return { url: form.url, secret: form.secret, boards: form.enabled ? [...boards, newName] : boards, renamedFrom };
+};
+
+// --- カードごとの同期（自分のブラウザにだけ保存する） ---
+
+export interface CalendarPick {
+    boards: string[];  // 「カードの同期がONの物だけ」を選んだボード
+    taskIds: string[]; // 同期が ON のタスク。ボードのタイトルが変わっても残るよう、ID だけで持つ
+}
+
+export const EMPTY_PICK: CalendarPick = { boards: [], taskIds: [] };
+
+const asStrings = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+
+export const parsePick = (json: string | null): CalendarPick => {
+    try {
+        const v = JSON.parse(json ?? 'null');
+        return { boards: asStrings(v?.boards), taskIds: asStrings(v?.taskIds) };
+    } catch {
+        return { ...EMPTY_PICK };
+    }
+};
+
+/** 書き出すタスクに絞る。「全部同期」のボードでは絞らない */
+export const pickTasks = (tasks: Task[], pick: CalendarPick, board: string): Task[] => {
+    if (!pick.boards.includes(board)) return tasks;
+    const ids = new Set(pick.taskIds);
+    return tasks.filter(t => ids.has(t.id));
+};
+
+export const setPicked = (pick: CalendarPick, taskId: string, on: boolean): CalendarPick => {
+    const others = pick.taskIds.filter(id => id !== taskId);
+    return { ...pick, taskIds: on ? [...others, taskId] : others };
+};
+
+/** 設定画面で選んだ方式を反映する。カードの ON/OFF は変えない */
+export const applyPickBoard = (pick: CalendarPick, pickedOnly: boolean, oldName: string, newName: string): CalendarPick => {
+    const boards = pick.boards.filter(b => b !== oldName && b !== newName);
+    return { ...pick, boards: pickedOnly ? [...boards, newName] : boards };
 };
 
 /** GAS のスクリプトに合言葉を埋め込む */

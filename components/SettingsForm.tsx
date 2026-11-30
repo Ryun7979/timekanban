@@ -23,6 +23,7 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, current
         enabled: calendarSync.settings.boards.includes(currentName),
         url: calendarSync.settings.url,
         secret: calendarSync.settings.secret,
+        pickedOnly: calendarSync.pickedOnly,
     }));
     const [calendarError, setCalendarError] = useState('');
 

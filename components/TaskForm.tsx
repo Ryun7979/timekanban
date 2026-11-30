@@ -10,11 +10,13 @@ import { getTaskDisplayName } from '../utils/taskUtils';
 interface TaskFormProps {
   initialTask?: Partial<Task>;
   categories: Category[];
-  onSubmit: (task: Partial<Task>) => void;
+  // Googleカレンダーへの同期が ON か。undefined ならスイッチを出さない
+  calendarPicked?: boolean;
+  onSubmit: (task: Partial<Task>, calendarPicked?: boolean) => void;
   onCancel: () => void;
 }
 
-export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onSubmit, onCancel }) => {
+export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, calendarPicked, onSubmit, onCancel }) => {
   const [title, setTitle] = useState(initialTask?.title || '');
   const [description, setDescription] = useState(initialTask?.description || '');
   const [date, setDate] = useState(initialTask?.date || toLocalDateStr(new Date()));
@@ -25,6 +27,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onS
   const color = pickedColor || getCategoryColor(categories, categoryId);
   const [subtasks, setSubtasks] = useState<Subtask[]>(initialTask?.subtasks || []);
   const [isCompleted, setIsCompleted] = useState(initialTask?.isCompleted || false);
+  const [picked, setPicked] = useState(calendarPicked);
   const [isDone, setIsDone] = useState(initialTask?.isDone || false);
 
 
@@ -79,7 +82,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onS
       color,
       isCompleted: subtasks.length === 0 ? isCompleted : false,
       isDone,
-    });
+    }, picked);
   };
 
   // Drag & Drop Handlers
@@ -322,6 +325,24 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onS
         </div>
       </div>
 
+      {picked !== undefined && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={picked}
+          onClick={() => setPicked(!picked)}
+          className="w-full flex items-center justify-between text-sm font-medium text-slate-700"
+        >
+          Googleカレンダーに同期
+          <span className="flex items-center gap-2">
+            <span className={picked ? 'text-blue-600' : 'text-slate-400'}>{picked ? 'ON' : 'OFF'}</span>
+            <span className={`w-10 h-6 rounded-full p-0.5 transition-colors ${picked ? 'bg-blue-600' : 'bg-slate-300'}`}>
+              <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${picked ? 'translate-x-4' : ''}`} />
+            </span>
+          </span>
+        </button>
+      )}
+
       <div className="flex justify-between items-center pt-2 border-t border-slate-100">
         <div>
           {initialTask?.id && (
@@ -344,7 +365,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onS
                   isCompleted: false, // Reset completion status for new task
                   isDone: false, // Reset done status
                   // id is undefined to trigger creation
-                });
+                }, picked);
               }}
               title="この内容で新しいタスクを作成します"
             >
