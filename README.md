@@ -1,20 +1,32 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# TimeKanban
 
-# Run and deploy your AI Studio app
+縦タイムライン型のカンバンボード。ガントチャートの見通しの良さと、カンバンの柔軟さを組み合わせています。
+React + TypeScript + Vite で作られていて、サーバーなしでブラウザだけで動きます。
 
-This contains everything you need to run your app locally.
+## 起動
 
-View your app in AI Studio: https://ai.studio/apps/drive/1uQKoALwWbaPVGkCMG-3lsbmISSknEKzy
+Node.js が必要です。
 
-## Run Locally
+```
+npm install
+npm run dev
+```
 
-**Prerequisites:**  Node.js
+ターミナルに表示された URL（既定は http://localhost:5173 ）を開きます。
 
+画面のスタイルは Tailwind CSS の CDN から読み込むため、インターネット接続が必要です。
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## データの保存先
+
+- ブラウザの localStorage（常に保存）
+- ユーザーが選んだ JSON ファイル
+
+JSON ファイルへの上書き保存には File System Access API を使うため、Chrome か Edge で開いてください。非対応のブラウザでは、ダウンロードでの保存になります。
+
+## 検証
+
+```
+npm run check
+```
+
+型チェック、テスト、ビルドを順に実行します。
