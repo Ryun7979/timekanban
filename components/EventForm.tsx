@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { CalendarEvent } from '../types';
 import { Button } from './UI/Button';
 import { COLORS_LIST } from '../utils/colors';
+import { toLocalDateStr } from '../utils/dateUtils';
 
 interface EventFormProps {
     initialEvent?: Partial<CalendarEvent>;
@@ -14,8 +15,8 @@ interface EventFormProps {
 
 export const EventForm: React.FC<EventFormProps> = ({ initialEvent, onSubmit, onCancel, onDelete, onDuplicate }) => {
     const [title, setTitle] = useState(initialEvent?.title || '');
-    const [startDate, setStartDate] = useState(initialEvent?.startDate || new Date().toISOString().split('T')[0]);
-    const [endDate, setEndDate] = useState(initialEvent?.endDate || new Date().toISOString().split('T')[0]);
+    const [startDate, setStartDate] = useState(initialEvent?.startDate || toLocalDateStr(new Date()));
+    const [endDate, setEndDate] = useState(initialEvent?.endDate || toLocalDateStr(new Date()));
     const [color, setColor] = useState(initialEvent?.color || 'bg-blue-500');
 
     const handleSubmit = (e: React.FormEvent) => {

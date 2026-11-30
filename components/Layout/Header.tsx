@@ -2,6 +2,7 @@ import React from 'react';
 import { ViewMode, GroupByMode, Task, DialogType, DialogOptions } from '../../types';
 import { APP_ICONS } from '../../utils/icons';
 import { Button } from '../UI/Button';
+import { parseLocalDate } from '../../utils/dateUtils';
 
 interface HeaderProps {
     appName: string;
@@ -223,7 +224,7 @@ export const Header: React.FC<HeaderProps> = ({
                             onClick={() => {
                                 openDialog('calendar', {
                                     tasks,
-                                    onConfirm: (d) => { if (d) setCurrentDate(new Date(d)); closeDialog(); }
+                                    onConfirm: (d) => { if (d) setCurrentDate(parseLocalDate(d)); closeDialog(); }
                                 });
                             }}
                             className="w-40 py-2 bg-white rounded-md shadow-sm font-bold text-slate-700 hover:text-blue-600 transition-colors text-center"

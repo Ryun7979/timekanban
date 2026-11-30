@@ -4,6 +4,7 @@ import { Task, Category, Subtask } from '../types';
 import { Button } from './UI/Button';
 
 import { COLORS_LIST } from '../utils/colors';
+import { toLocalDateStr } from '../utils/dateUtils';
 import { getTaskDisplayName } from '../utils/taskUtils';
 
 interface TaskFormProps {
@@ -16,7 +17,7 @@ interface TaskFormProps {
 export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onSubmit, onCancel }) => {
   const [title, setTitle] = useState(initialTask?.title || '');
   const [description, setDescription] = useState(initialTask?.description || '');
-  const [date, setDate] = useState(initialTask?.date || new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(initialTask?.date || toLocalDateStr(new Date()));
   const [categoryId, setCategoryId] = useState(initialTask?.categoryId || categories[0]?.id || '');
   const [assignee, setAssignee] = useState(initialTask?.assignee || '');
   const [color, setColor] = useState(initialTask?.color || 'bg-blue-500');

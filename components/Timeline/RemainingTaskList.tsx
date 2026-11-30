@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Task, Category } from '../../types';
 import { getTaskDisplayName } from '../../utils/taskUtils';
 import { getColorDef } from '../../utils/colors';
+import { parseLocalDate } from '../../utils/dateUtils';
 
 interface RemainingTaskListProps {
     tasks: Task[];
@@ -79,7 +80,7 @@ export const RemainingTaskList: React.FC<RemainingTaskListProps> = ({ tasks, cat
                     // 期限チェック
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
-                    const taskDate = new Date(task.date);
+                    const taskDate = parseLocalDate(task.date);
                     taskDate.setHours(0, 0, 0, 0);
                     const diffTime = taskDate.getTime() - today.getTime();
                     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));

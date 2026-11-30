@@ -11,6 +11,7 @@ import { useTaskOperations } from './hooks/useTaskOperations';
 import { GlobalDialogs } from './components/UI/GlobalDialogs';
 import { Header } from './components/Layout/Header';
 import { RemainingTaskList } from './components/Timeline/RemainingTaskList';
+import { toLocalDateStr, parseLocalDate } from './utils/dateUtils';
 
 const App: React.FC = () => {
   // --- Data & State ---
@@ -186,7 +187,7 @@ const App: React.FC = () => {
         setIsCompactMode={setIsCompactMode}
         groupBy={groupBy}
         setGroupBy={setGroupBy}
-        onCreateTask={() => taskOps.handleCreateTask(new Date().toISOString().split('T')[0], categories[0]?.id || '')}
+        onCreateTask={() => taskOps.handleCreateTask(toLocalDateStr(new Date()), categories[0]?.id || '')}
         onCreateEvent={taskOps.handleCreateEvent}
         openDialog={openDialog}
         closeDialog={closeDialog}
@@ -233,7 +234,7 @@ const App: React.FC = () => {
             <CalendarPicker
               initialDate={currentDate}
               tasks={tasks}
-              onSelect={(dateStr) => setCurrentDate(new Date(dateStr))}
+              onSelect={(dateStr) => setCurrentDate(parseLocalDate(dateStr))}
             />
           </div>
 
@@ -241,7 +242,7 @@ const App: React.FC = () => {
             <RemainingTaskList
               tasks={tasks}
               categories={categories}
-              onDateSelect={(dateStr) => setCurrentDate(new Date(dateStr))}
+              onDateSelect={(dateStr) => setCurrentDate(parseLocalDate(dateStr))}
             />
           </div>
 

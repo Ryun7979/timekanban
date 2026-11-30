@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Task, Category, CalendarEvent, GroupByMode, DialogType, DialogOptions } from '../types';
 import { INITIAL_TASKS, INITIAL_CATEGORIES, DEFAULT_APP_NAME, DEFAULT_APP_ICON } from '../utils/constants';
+import { toLocalDateStr } from '../utils/dateUtils';
 
 interface UseTaskOperationsProps {
     tasks: Task[];
@@ -204,8 +205,8 @@ export const useTaskOperations = ({
             event: {
                 id: '',
                 title: '',
-                startDate: currentDate.toISOString().split('T')[0],
-                endDate: currentDate.toISOString().split('T')[0],
+                startDate: toLocalDateStr(currentDate),
+                endDate: toLocalDateStr(currentDate),
                 color: 'bg-blue-500'
             },
             onConfirm: () => { /* handled by form */ }

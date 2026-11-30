@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Task } from '../../types';
 import { Button } from './Button';
+import { toLocalDateStr } from '../../utils/dateUtils';
 
 interface CalendarPickerProps {
   initialDate: Date;
@@ -40,7 +41,7 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({ initialDate, tas
     const today = new Date();
     setViewDate(today);
     if (!onCancel) {
-      onSelect(today.toISOString().split('T')[0]);
+      onSelect(toLocalDateStr(today));
     }
   };
 
@@ -57,8 +58,8 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({ initialDate, tas
     return d;
   }, [firstDayOfWeek, daysInMonth]);
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const selectedDateStr = initialDate.toISOString().split('T')[0];
+  const todayStr = toLocalDateStr(new Date());
+  const selectedDateStr = toLocalDateStr(initialDate);
 
   return (
     <div className="flex flex-col gap-2 w-full mx-auto">

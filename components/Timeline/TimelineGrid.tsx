@@ -2,6 +2,7 @@ import React, { useMemo, useCallback, useRef, useEffect } from 'react';
 import { Task, Category, CalendarEvent, ViewMode, GroupByMode, DragGhost } from '../../types';
 import { TimelineHeader } from './TimelineHeader';
 import { TimelineRow } from './TimelineRow';
+import { toLocalDateStr, addDays, diffDays } from '../../utils/dateUtils';
 
 interface TimelineGridProps {
   tasks: Task[];
@@ -113,7 +114,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
 
     // Set a small timeout to ensure DOM is ready after potential month change
     const timer = setTimeout(() => {
-      const dateStr = currentDate.toISOString().split('T')[0];
+      const dateStr = toLocalDateStr(currentDate);
       const element = document.getElementById(`date-${dateStr}`);
       const scrollContainer = document.getElementById('timeline-scroll-container');
 
@@ -209,14 +210,13 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
       if (!event) return;
 
       if (dragInfo.type === 'move') {
-        const duration = (new Date(event.endDate).getTime() - new Date(event.startDate).getTime());
-        const newStart = new Date(dateStr);
-        const newEnd = new Date(newStart.getTime() + duration);
+        // 期間（日数）を保ったまま、開始日をドロップ先に移す
+        const durationDays = diffDays(event.startDate, event.endDate);
 
         onEventDateUpdate(
           eventId,
-          newStart.toISOString().split('T')[0],
-          newEnd.toISOString().split('T')[0]
+          dateStr,
+          addDays(dateStr, durationDays)
         );
       } else if (dragInfo.type === 'resize-start') {
         if (dateStr > event.endDate) return; // Prevention
@@ -255,7 +255,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                 const dateStr = getDateStr(m.year, m.month, d);
                 const dateObj = new Date(m.year, m.month, d);
                 const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
-                const isToday = dateStr === new Date().toISOString().split('T')[0];
+                const isToday = dateStr === toLocalDateStr(new Date());
 
                 return (
                   <React.Fragment key={dateStr}>
