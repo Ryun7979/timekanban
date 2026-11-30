@@ -28,3 +28,12 @@ export const APP_ICONS: Record<string, React.ReactNode> = {
     </svg>
   ),
 };
+
+// 読み上げ・自動操作向けの、アイコンの名前
+export const APP_ICON_LABELS: Record<string, string> = {
+  kanban: 'カンバン',
+  star: '星',
+  rocket: 'ロケット',
+  target: '的',
+  briefcase: 'かばん',
+};

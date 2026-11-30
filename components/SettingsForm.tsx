@@ -4,7 +4,7 @@ import { Button } from './UI/Button';
 import { CalendarSyncSettings } from './CalendarSyncSettings';
 import { CalendarForm, CalendarSync } from '../hooks/useCalendarSync';
 import { canEnableBoard, isValidGasUrl } from '../utils/calendarSync';
-import { APP_ICONS } from '../utils/icons';
+import { APP_ICONS, APP_ICON_LABELS } from '../utils/icons';
 
 interface SettingsFormProps {
     currentName: string;
@@ -71,6 +71,8 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, current
                             key={iconKey}
                             type="button"
                             onClick={() => setIcon(iconKey)}
+                            aria-label={APP_ICON_LABELS[iconKey] ?? iconKey}
+                            aria-pressed={icon === iconKey}
                             className={`p-3 rounded-lg border-2 flex items-center justify-center transition-all ${icon === iconKey
                                 ? 'border-blue-500 bg-blue-50 text-blue-600'
                                 : 'border-slate-100 bg-white text-slate-400 hover:border-slate-300'

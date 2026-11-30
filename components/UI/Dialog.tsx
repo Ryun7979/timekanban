@@ -47,6 +47,7 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose
           <h2 id="dialog-title" className="text-xl font-bold text-slate-800">{title}</h2>
           <button
             onClick={onClose}
+            aria-label="閉じる"
             className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-full hover:bg-slate-100"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

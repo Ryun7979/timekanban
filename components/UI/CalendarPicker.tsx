@@ -72,6 +72,7 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({ initialDate, tas
       <div className="flex items-center justify-between mb-2">
         <button
           onClick={handlePrevMonth}
+          aria-label="前の月"
           className="p-1 hover:bg-slate-100 rounded-full transition-colors"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-slate-500" viewBox="0 0 20 20" fill="currentColor">
@@ -83,6 +84,7 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({ initialDate, tas
         </div>
         <button
           onClick={handleNextMonth}
+          aria-label="次の月"
           className="p-1 hover:bg-slate-100 rounded-full transition-colors"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-slate-500" viewBox="0 0 20 20" fill="currentColor">
@@ -116,6 +118,8 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({ initialDate, tas
             <button
               key={dateStr}
               onClick={() => onSelect(dateStr)}
+              aria-label={`${year}年${month + 1}月${day}日${isToday ? "（今日）" : ""}${dayColors.length > 0 ? `、タスク${dayColors.length}件` : ""}`}
+              aria-pressed={isSelected}
               className={`
                         aspect-square rounded-full flex flex-col items-center justify-center relative transition-all
                         hover:bg-blue-50 hover:text-blue-600
