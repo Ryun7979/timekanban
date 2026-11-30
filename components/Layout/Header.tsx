@@ -72,15 +72,18 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex items-center justify-between gap-2">
 
                 {/* Left: App Logo & Title */}
-                <div className="flex flex-1 min-w-0 items-center gap-2">
+                {/* ボード名が長いときは、右側を詰めてボード名の欄を広げる（右側の最小幅まで）。短いときは左右が等分になり、中央の操作は中央に来る */}
+                <div className="flex flex-1 items-center gap-2">
                     <div className="p-2 bg-blue-600 rounded-lg shadow-lg shadow-blue-200 text-white flex-shrink-0">
                         {APP_ICONS[appIcon] || APP_ICONS['kanban']}
                     </div>
-                    <div className="min-w-0">
+                    {/* 最大幅は 1280px の配置で、中央・右側の操作がはみ出さない大きさ（全角11文字程度） */}
+                    {/* 保存先があるときは、ボード名が短くても以前と同じ幅（5.375rem）は取る */}
+                    <div className={`max-w-[10.75rem] ${currentFileName ? 'min-w-[5.375rem]' : ''}`}>
                         <h1 className="text-xl font-bold text-slate-800 tracking-tight truncate" title={appName}>{appName}</h1>
-                        {/* Show file name if available */}
+                        {/* 保存先の行は、欄の幅に合わせて切る（長いファイル名で欄を広げない） */}
                         {currentFileName && (
-                            <p className="text-xs text-slate-500 truncate" title={`保存先: ${currentFileName}`}>
+                            <p className="w-0 min-w-full text-xs text-slate-500 truncate" title={`保存先: ${currentFileName}`}>
                                 保存先: {currentFileName}
                             </p>
                         )}
