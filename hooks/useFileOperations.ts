@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Task, Category, CalendarEvent, DialogType, DialogOptions } from '../types';
-import { buildExportData, ExportOverrides } from '../utils/exportData';
+import { buildExportData, buildExportFilename, ExportOverrides } from '../utils/exportData';
 import { decideAutoReload } from '../utils/autoReload';
 import { createSerialQueue } from '../utils/serialQueue';
 import { normalizeTasks, normalizeCategories, normalizeEvents } from '../utils/normalizeData';
@@ -274,17 +274,7 @@ export const useFileOperations = ({
     const handleExport = useCallback(() => {
         try {
             const data = getExportData();
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            const h = String(now.getHours()).padStart(2, '0');
-            const min = String(now.getMinutes()).padStart(2, '0');
-            const s = String(now.getSeconds()).padStart(2, '0');
-            const timestamp = `${y}-${m}-${d}_${h}-${min}-${s}`;
-
-            const safeAppName = appName ? appName.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_') : 'backup';
-            const filename = `${safeAppName}_${timestamp}.json`;
+            const filename = buildExportFilename(appName);
 
             saveFileAs(data, filename);
 

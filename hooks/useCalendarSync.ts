@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Task, Category, CalendarEvent } from '../types';
 import { createSerialQueue } from '../utils/serialQueue';
+import { writeStorage } from '../utils/storage';
 import {
     applyPickBoard, applySettings, buildCalendarItems, canEnableBoard, collectKnownIds, fingerprint, isFinished,
     isValidGasUrl, parsePick, parseSettings, pickTasks, sendToCalendar, setPicked, CalendarPick,
@@ -66,7 +67,7 @@ export const useCalendarSync = ({ board, tasks, categories, events }: UseCalenda
     latest.current = { board, tasks, categories, events, settings, pick, enabled };
 
     useEffect(() => {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        writeStorage(SETTINGS_KEY, JSON.stringify(settings));
     }, [settings]);
 
     const syncNow = useCallback((options: { manual?: boolean; force?: boolean } = {}) => enqueue(async () => {
@@ -87,7 +88,7 @@ export const useCalendarSync = ({ board, tasks, categories, events }: UseCalenda
         });
 
         if (result.ok) {
-            localStorage.setItem(SENT_KEY, JSON.stringify({ ...loadSent(), [board]: print }));
+            writeStorage(SENT_KEY, JSON.stringify({ ...loadSent(), [board]: print }));
             if (renamedFrom) {
                 setSettings(prev => {
                     if (prev.renamedFrom[board] !== renamedFrom) return prev;
@@ -137,7 +138,7 @@ export const useCalendarSync = ({ board, tasks, categories, events }: UseCalenda
     // 別のタブでの切り替えを消さないよう、保存済みの値を読み直してから変える
     const updatePick = useCallback((change: (pick: CalendarPick) => CalendarPick) => {
         const next = change(parsePick(localStorage.getItem(PICK_KEY)));
-        localStorage.setItem(PICK_KEY, JSON.stringify(next));
+        writeStorage(PICK_KEY, JSON.stringify(next));
         setPick(next);
     }, []);
 

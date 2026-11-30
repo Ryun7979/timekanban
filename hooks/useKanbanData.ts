@@ -3,6 +3,7 @@ import { Task, Category, CalendarEvent } from '../types';
 import { INITIAL_CATEGORIES, INITIAL_TASKS, INITIAL_EVENTS, DEFAULT_APP_NAME, DEFAULT_APP_ICON } from '../utils/constants';
 import { normalizeTasks, normalizeCategories, normalizeEvents } from '../utils/normalizeData';
 import { toLocalDateStr } from '../utils/dateUtils';
+import { writeStorage } from '../utils/storage';
 
 // localStorage の値を読む。無いか、配列として読めなければ初期値を使う
 const loadArray = (key: string, initial: any[]): any[] => {
@@ -41,23 +42,23 @@ export const useKanbanData = () => {
 
     // --- Effects for Persistence ---
     useEffect(() => {
-        localStorage.setItem('kanban-tasks', JSON.stringify(tasks));
+        writeStorage('kanban-tasks', JSON.stringify(tasks));
     }, [tasks]);
 
     useEffect(() => {
-        localStorage.setItem('kanban-events', JSON.stringify(events));
+        writeStorage('kanban-events', JSON.stringify(events));
     }, [events]);
 
     useEffect(() => {
-        localStorage.setItem('kanban-categories', JSON.stringify(categories));
+        writeStorage('kanban-categories', JSON.stringify(categories));
     }, [categories]);
 
     useEffect(() => {
-        localStorage.setItem('kanban-app-name', appName);
+        writeStorage('kanban-app-name', appName);
     }, [appName]);
 
     useEffect(() => {
-        localStorage.setItem('kanban-app-icon', appIcon);
+        writeStorage('kanban-app-icon', appIcon);
     }, [appIcon]);
 
     // --- History Management ---

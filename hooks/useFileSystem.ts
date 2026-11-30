@@ -1,22 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ExportData } from '../types';
 import { saveFileHandle, getLastFileHandle } from '../utils/db';
+import { downloadJson } from '../utils/download';
 
 export const useFileSystem = () => {
     const [currentFileHandle, setCurrentFileHandle] = useState<any>(null);
 
     const saveFileAs = useCallback((data: ExportData, filename: string) => {
         try {
-            const jsonString = JSON.stringify(data, null, 2);
-            const blob = new Blob([jsonString], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            downloadJson(data, filename);
         } catch (e) {
             throw new Error("データのJSON変換またはダウンロードに失敗しました。");
         }

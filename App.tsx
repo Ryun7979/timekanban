@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { ViewMode, GroupByMode } from './types';
 import { getTaskDisplayName } from './utils/taskUtils';
 import { TimelineGrid } from './components/Timeline/TimelineGrid';
@@ -15,6 +15,7 @@ import { Header } from './components/Layout/Header';
 import { RemainingTaskList } from './components/Timeline/RemainingTaskList';
 import { toLocalDateStr, parseLocalDate, addMonths } from './utils/dateUtils';
 import { getViewRange, formatViewRange } from './utils/viewRange';
+import { writeStorage, hasStorageWriteError, subscribeStorageWriteError } from './utils/storage';
 
 const App: React.FC = () => {
   useFitScale();
@@ -57,12 +58,14 @@ const App: React.FC = () => {
   });
 
   useEffect(() => {
-    localStorage.setItem('autoSaveEnabled', JSON.stringify(autoSaveEnabled));
+    writeStorage('autoSaveEnabled', JSON.stringify(autoSaveEnabled));
   }, [autoSaveEnabled]);
 
   useEffect(() => {
-    localStorage.setItem('autoUpdateEnabled', JSON.stringify(autoUpdateEnabled));
+    writeStorage('autoUpdateEnabled', JSON.stringify(autoUpdateEnabled));
   }, [autoUpdateEnabled]);
+
+  const storageWriteError = useSyncExternalStore(subscribeStorageWriteError, hasStorageWriteError);
 
   // Hooks
   const { dialogOpen, dialogType, dialogProps, openDialog, closeDialog } = useDialog();
@@ -192,6 +195,12 @@ const App: React.FC = () => {
         tasks={tasks}
         setCurrentDate={setCurrentDate}
       />
+
+      {storageWriteError && (
+        <div role="alert" className="flex-none px-4 py-1.5 bg-red-50 border-b border-red-200 text-sm text-red-700">
+          ブラウザへの保存に失敗しました（容量の上限を超えた可能性があります）。ファイルへの保存は続けます。エクスポートでデータを残してください。
+        </div>
+      )}
 
       <div className="flex flex-1 overflow-hidden">
         {/* isolate: 表の中の重なり順を、ファイルドロップの案内などより上に出さない */}
