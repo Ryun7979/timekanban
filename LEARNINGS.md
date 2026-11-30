@@ -8,16 +8,19 @@
 - **全体の把握は `hooks/` の4ファイルから読む。** 状態（useKanbanData）、ファイル入出力（useFileSystem / useFileOperations）、操作（useTaskOperations）に分かれていて、App.tsx はそれをつなぐだけ。
 - **時刻帯に依存するテストは `vi.stubEnv('TZ', 'Asia/Tokyo')` で固定する。** `@types/node` が入っていないので、`process.env.TZ` と書くと型チェックで落ちる。冒頭で `getTimezoneOffset() === -540` を確かめるテストを置くと、時刻帯の切り替えが本当に効いているかがわかる。
 - **画面で時刻を固定して確かめるには、ページ上で `window.Date` を差し替え、`#root` を作り直してから `import('/index.tsx?x=…')` し直す。** PC の時計を変えなくても、朝の時刻での「今日」の表示や初期値を確かめられる。ドラッグは `new DataTransfer()` を使った `DragEvent` の dragstart → drop で再現できる。
+- **前回のファイルの自動読み込みは、OPFS のファイルハンドルで再現できる。** `navigator.storage.getDirectory()` で作ったハンドルを IndexedDB の `kanban-db` / `handles` / `lastHandle` に入れて起動し直す。権限切れは `FileSystemHandle.prototype.queryPermission` を `'prompt'` を返す関数に差し替え、上の `#root` 作り直しで再現する。呼ばれた回数も数えて、確認が空振りしていないことを確かめる。ファイルの読み込みは `input[type=file]` に `DataTransfer` の files を入れ、`change` を送ると通る。
 
 ## Mistakes to Avoid 失敗と再発防止
 <!-- 実際に踏んだ失敗と、次回の回避手順。重大なものは【重大】を先頭に付ける -->
 - **日付文字列を `toISOString().split('T')[0]` で作らず、`new Date('YYYY-MM-DD')` で読まない。** どちらも UTC 基準なので、日本時間 0:00〜8:59 は前日になる。`utils/dateUtils.ts` の `toLocalDateStr` / `parseLocalDate` / `addDays` / `diffDays` を使う（T1 で修正済み）。
-- **ファイル読み込みでデータを差し替えても Undo 履歴は消えない。** `processImportedData` は `setTasks` などを直接呼ぶため、読み込み後に Ctrl+Z を押すと読み込む前の状態に戻る（未修正）。
+- **データを丸ごと差し替えるときは `replaceData` を使う。`updateData` や `setTasks` を使わない。** 以前は、読み込みと全初期化の後に Ctrl+Z を押すと、差し替える前の状態に戻っていた（T2 で修正済み）。`replaceData` は Undo/Redo 履歴も消す。
 
 ## Domain Knowledge 業務・仕事の事実
 <!-- 調べて確定した仕様・振る舞い・制約。次回は調べ直さず前提にできるもの -->
 - **自動リロードは1秒ごとにファイルの `lastModified` を見る。** 自分の保存の後に `lastModifiedRef` を更新して、自分の保存を外部の変更と誤認しないようにしている。保存の前にも比べて、外部で変わっていれば `FileCollisionError` を出す。
 - **担当者別の表示では、列は「未完了サブタスクの担当者 → タスクの責任者」の順で決まる**（`getTaskDisplayName`）。
+- **ブラウザを起動し直すと、前回のファイルへの書き込み権限は切れる。** 起動時に権限がなければ、何も尋ねずに localStorage のデータで始める（T7、2026-11-30 にユーザーと決定）。権限を求めるには、クリックなどの操作が要る。
+- **開発時（StrictMode）は、起動直後に IndexedDB の前回のファイルの記録が消えることがある。** `useFileSystem` の「初回は保存しない」effect が2回走り、2回目に `saveFileHandle(null)` を呼ぶため。ファイルを読み込めば記録し直されるので、本番のビルドでは起きない。未修正。
 - **`tsc_output.txt` は古い型チェックの結果で、今は型エラーはない**（2026-11-30、`npx tsc --noEmit` で確認）。
 
 ## Open Questions 要調整
