@@ -60,6 +60,55 @@ const CategoryColorPicker: React.FC<CategoryColorPickerProps> = ({ color, onSele
     );
 };
 
+interface CategoryNameInputProps {
+    name: string;
+    isCompactMode: boolean;
+    onCommit: (name: string) => void;
+}
+
+// カテゴリ名の入力欄。打つたびに反映すると、1文字ごとに Undo の履歴と自動保存が走るため、
+// 入力中は手元に持ち、欄を離れたとき（Enter）に1回だけ反映する。Esc で取り消す
+const CategoryNameInput: React.FC<CategoryNameInputProps> = ({ name, isCompactMode, onCommit }) => {
+    const [draft, setDraft] = useState(name);
+    const [editing, setEditing] = useState(false);
+    const cancelRef = useRef(false);
+
+    const commit = () => {
+        setEditing(false);
+        if (cancelRef.current) {
+            cancelRef.current = false;
+            return;
+        }
+        // 空にしたときは元の名前に戻す
+        const next = draft.trim();
+        if (next && next !== name) onCommit(next);
+    };
+
+    return (
+        <input
+            type="text"
+            // 編集中でなければ、Undo などによる外からの変更をそのまま映す
+            value={editing ? draft : name}
+            onFocus={() => {
+                setDraft(name);
+                setEditing(true);
+            }}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+                // 日本語変換の確定・取り消しのキーでは反応しない（229 は変換中のキー入力）
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter') e.currentTarget.blur();
+                if (e.key === 'Escape') {
+                    cancelRef.current = true;
+                    e.currentTarget.blur();
+                }
+            }}
+            className={`flex-1 min-w-0 bg-transparent font-semibold text-slate-700 text-center focus:bg-white focus:ring-2 focus:ring-blue-500 rounded px-2 py-1 outline-none ${isCompactMode ? 'text-xs' : 'text-sm'}`}
+        />
+    );
+};
+
 interface TimelineHeaderProps {
     monthsData: { year: number; month: number; days: number[] }[];
     isCompactMode: boolean;
@@ -142,11 +191,10 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
                                 ) : (
                                     <CategoryColorPicker color={col.color} onSelect={(color) => onCategoryColorChange(col.id, color)} />
                                 )}
-                                <input
-                                    type="text"
-                                    value={col.name}
-                                    onChange={(e) => onCategoryUpdate(col.id, e.target.value)}
-                                    className={`flex-1 min-w-0 bg-transparent font-semibold text-slate-700 text-center focus:bg-white focus:ring-2 focus:ring-blue-500 rounded px-2 py-1 outline-none ${isCompactMode ? 'text-xs' : 'text-sm'}`}
+                                <CategoryNameInput
+                                    name={col.name}
+                                    isCompactMode={isCompactMode}
+                                    onCommit={(name) => onCategoryUpdate(col.id, name)}
                                 />
                                 <button
                                     onClick={() => onCategoryDelete(col.id)}

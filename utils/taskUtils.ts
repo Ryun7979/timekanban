@@ -1,4 +1,4 @@
-import { Task } from '../types';
+import { Subtask, Task } from '../types';
 
 /**
  * タスクの表示名を計算します。
@@ -26,3 +26,7 @@ export const getTaskDisplayName = (task: Partial<Task>): string | undefined => {
     // 3. No display name
     return undefined;
 };
+
+/** 複製するタスクのチェックリスト。新しい ID を振り、完了状態は未完了に戻す */
+export const copySubtasksForDuplicate = (subtasks: Subtask[]): Subtask[] =>
+    subtasks.map(s => ({ ...s, id: crypto.randomUUID(), completed: false }));

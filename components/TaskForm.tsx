@@ -5,7 +5,7 @@ import { Button } from './UI/Button';
 
 import { COLORS_LIST, getCategoryColor } from '../utils/colors';
 import { toLocalDateStr } from '../utils/dateUtils';
-import { getTaskDisplayName } from '../utils/taskUtils';
+import { copySubtasksForDuplicate, getTaskDisplayName } from '../utils/taskUtils';
 
 interface TaskFormProps {
   initialTask?: Partial<Task>;
@@ -353,7 +353,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, cal
                 // 保存と同じ入力チェックを通す
                 if (!e.currentTarget.form?.reportValidity()) return;
                 // Duplicate Logic
-                const duplicatedSubtasks = subtasks.map(s => ({ ...s, id: crypto.randomUUID() }));
+                const duplicatedSubtasks = copySubtasksForDuplicate(subtasks);
                 onSubmit({
                   title: title,
                   description,
