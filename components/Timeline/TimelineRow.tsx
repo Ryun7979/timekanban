@@ -44,27 +44,30 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
     onDragOver, onDrop, onCellClick, onTaskClick, onTaskComplete, onTaskDragStart, onTaskDragEnd,
     onEventDragStart, onEventDragEnd, onEventClick, rowIndex
 }) => {
+    // 横スクロールで固定列の下が透けないよう、不透明の色にする。土日でも今日の色を優先する
+    const rowBg = isToday ? 'bg-blue-100' : (isWeekend ? 'bg-red-50' : 'bg-white');
+
     return (
         <div
             id={`date-${dateStr}`}
-            className={`flex border-b border-slate-100 ${isCompactMode ? '' : 'min-h-[40px]'} ${isWeekend ? 'bg-slate-50/50' : 'bg-white'} min-w-max`}
+            className={`flex border-b border-slate-100 ${isCompactMode ? '' : 'min-h-[40px]'} ${rowBg} min-w-max`}
             style={isCompactMode ? { minHeight: `${ROW_HEIGHT}px` } : undefined}
         >
 
             {/* Date Column (Sticky) */}
-            <div className={`w-24 flex-shrink-0 ${isCompactMode ? 'p-0 justify-center' : 'p-2 justify-center'} border-r border-slate-200 flex flex-col items-center text-slate-500 sticky left-0 z-[700] shadow-[1px_0_0_0_rgba(226,232,240,1)] ${isToday ? 'bg-blue-50 text-blue-600' : (isWeekend ? 'bg-slate-50' : 'bg-white')}`}>
+            <div className={`w-24 flex-shrink-0 ${isCompactMode ? 'p-0 justify-center' : 'p-2 justify-center'} border-r border-slate-200 flex flex-col items-center sticky left-0 z-[700] shadow-[1px_0_0_0_rgba(226,232,240,1)] ${rowBg} ${isToday ? 'text-blue-700' : 'text-slate-500'}`}>
                 <span className={`${isCompactMode ? 'text-[10px] font-medium' : 'text-xl font-bold'} leading-none`}>{day}</span>
                 {!isCompactMode && (
                     <span className="text-[10px] uppercase font-medium mt-1">
                         {parseLocalDate(dateStr).toLocaleDateString('ja-JP', { weekday: 'short' })}
                     </span>
                 )}
-                {isToday && <span className={`text-[9px] bg-blue-100 text-blue-600 px-1.5 rounded-full ${isCompactMode ? 'ml-1' : 'mt-1'}`}>{isCompactMode ? '' : '今日'}</span>}
+                {isToday && <span className={`text-[9px] bg-blue-600 text-white px-1.5 rounded-full ${isCompactMode ? 'ml-1' : 'mt-1'}`}>{isCompactMode ? '' : '今日'}</span>}
             </div>
 
             {/* Event Column Cells (Sticky) */}
             <div
-                className={`flex-shrink-0 border-r border-slate-200 relative group transition-colors sticky left-24 shadow-[1px_0_0_0_rgba(226,232,240,1)] ${isWeekend ? 'bg-slate-50/50' : 'bg-white'} hover:bg-slate-50/80 hover:!z-[4500]`}
+                className={`flex-shrink-0 border-r border-slate-200 relative group transition-colors sticky left-24 shadow-[1px_0_0_0_rgba(226,232,240,1)] ${rowBg} hover:!z-[4500]`}
                 style={{
                     width: Math.max(96, (maxLanes * 36) + 16) + 'px',
                     zIndex: (() => {
@@ -76,7 +79,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                 onDragOver={(e) => onDragOver(e, dateStr, EVENT_COLUMN_ID)}
                 onDrop={(e) => onDrop(e, dateStr, EVENT_COLUMN_ID)}
             >
-                <div className={`absolute inset-0 ${isWeekend ? 'bg-slate-50' : 'bg-white'} -z-10`} />
+                <div className={`absolute inset-0 ${rowBg} -z-10`} />
 
                 <div className="w-full h-full relative">
                     {[...events]
@@ -163,7 +166,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                     return (
                         <div
                             key={`${dateStr}-${col.id}`}
-                            className={`flex-1 ${isCompactMode ? 'min-w-[40px] p-0' : 'min-w-[200px] p-2'} border-r border-slate-100 last:border-r-0 relative group transition-colors ${isGhostHere ? 'bg-blue-50/50' : 'hover:bg-slate-50'}`}
+                            className={`flex-1 ${isCompactMode ? 'min-w-[40px] p-0' : 'min-w-[200px] p-2'} border-r border-slate-100 last:border-r-0 relative group transition-colors ${isGhostHere ? 'bg-blue-50/50' : 'hover:bg-slate-500/5'}`}
                             onDragOver={(e) => onDragOver(e, dateStr, col.id)}
                             onDrop={(e) => onDrop(e, dateStr, col.id)}
                             onClick={() => onCellClick(dateStr, col.id)}
