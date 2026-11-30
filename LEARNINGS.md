@@ -9,6 +9,7 @@
 - **時刻帯に依存するテストは `vi.stubEnv('TZ', 'Asia/Tokyo')` で固定する。** `@types/node` が入っていないので、`process.env.TZ` と書くと型チェックで落ちる。冒頭で `getTimezoneOffset() === -540` を確かめるテストを置くと、時刻帯の切り替えが本当に効いているかがわかる。
 - **画面で時刻を固定して確かめるには、ページ上で `window.Date` を差し替え、`#root` を作り直してから `import('/index.tsx?x=…')` し直す。** PC の時計を変えなくても、朝の時刻での「今日」の表示や初期値を確かめられる。ドラッグは `new DataTransfer()` を使った `DragEvent` の dragstart → drop で再現できる。
 - **前回のファイルの自動読み込みは、OPFS のファイルハンドルで再現できる。** `navigator.storage.getDirectory()` で作ったハンドルを IndexedDB の `kanban-db` / `handles` / `lastHandle` に入れて起動し直す。権限切れは `FileSystemHandle.prototype.queryPermission` を `'prompt'` を返す関数に差し替え、上の `#root` 作り直しで再現する。呼ばれた回数も数えて、確認が空振りしていないことを確かめる。ファイルの読み込みは `input[type=file]` に `DataTransfer` の files を入れ、`change` を送ると通る。
+- **見た目が変わっていないことは、変更の前後で全要素の位置・大きさ・計算済みスタイルを比べると、数値で確かめられる。** transition を止め、localStorage にデータを入れて各画面を開き、結果を sessionStorage に残して比べる（T5）。同じコードで差分0になること、わざと崩すと差分が出ることも確かめる。
 
 ## Mistakes to Avoid 失敗と再発防止
 <!-- 実際に踏んだ失敗と、次回の回避手順。重大なものは【重大】を先頭に付ける -->
@@ -24,11 +25,10 @@
 - **担当者別の表示では、列は「未完了サブタスクの担当者 → タスクの責任者」の順で決まる**（`getTaskDisplayName`）。
 - **ブラウザを起動し直すと、前回のファイルへの書き込み権限は切れる。** 起動時に権限がなければ、何も尋ねずに localStorage のデータで始める（T7、2026-11-30 にユーザーと決定）。権限を求めるには、クリックなどの操作が要る。
 - **開発時（StrictMode）は、起動直後に IndexedDB の前回のファイルの記録が消えることがある。** `useFileSystem` の「初回は保存しない」effect が2回走り、2回目に `saveFileHandle(null)` を呼ぶため。ファイルを読み込めば記録し直されるので、本番のビルドでは起きない。未修正。
-- **`tsc_output.txt` は古い型チェックの結果で、今は型エラーはない**（2026-11-30、`npx tsc --noEmit` で確認）。
 
 ## Open Questions 要調整
 <!-- 未解決・保留・意図的にやらなかったこと。解決したら【解決済み】を付けて結論を残す -->
-- **AI Studio の名残が残っている。** README の Gemini API キーの説明、`index.html` の importmap（React 19・genai）と Tailwind の CDN 読み込み、存在しない `/index.css` の参照、`tsc_output.txt`、空の `docs/bugfix_event_column_scrolling/` と `services/`。片付けるかどうかは未決定。
+- 【解決済み】**AI Studio の名残は片付けた**（T5、2026-11-30）。Tailwind の CDN だけは、全画面のスタイルが頼っているため残し、T8 に分けた。
 - 【解決済み】**アプリ名・アイコンの変更は自動保存されなかった。** 不具合として直した（T3）。自動リロードが手元の未保存の変更を確認なしに上書きする件も、確認ダイアログを出すよう直した（T4）。
 - **Vitest 3 系に既知の脆弱性がある**（GHSA-82fw-gwwq-j7x9 など。4.1.11 以降で修正）。開発時にローカルで使うだけなので、今は 3 系のまま。直すには Vite 6 以降への更新が必要。
 
