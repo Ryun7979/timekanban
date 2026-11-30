@@ -13,6 +13,7 @@
 ## Mistakes to Avoid 失敗と再発防止
 <!-- 実際に踏んだ失敗と、次回の回避手順。重大なものは【重大】を先頭に付ける -->
 - **日付文字列を `toISOString().split('T')[0]` で作らず、`new Date('YYYY-MM-DD')` で読まない。** どちらも UTC 基準なので、日本時間 0:00〜8:59 は前日になる。`utils/dateUtils.ts` の `toLocalDateStr` / `parseLocalDate` / `addDays` / `diffDays` を使う（T1 で修正済み）。
+- **状態を変えた直後の `tryAutoSave` には、新しい値を引数で渡す。** `setState` は次の描画まで反映されないので、引数を省くと古い値が書き込まれる。アプリ名・アイコンも `tryAutoSave({ appName, appIcon })` で渡せる（T3）。
 - **データを丸ごと差し替えるときは `replaceData` を使う。`updateData` や `setTasks` を使わない。** 以前は、読み込みと全初期化の後に Ctrl+Z を押すと、差し替える前の状態に戻っていた（T2 で修正済み）。`replaceData` は Undo/Redo 履歴も消す。
 
 ## Domain Knowledge 業務・仕事の事実
@@ -26,7 +27,7 @@
 ## Open Questions 要調整
 <!-- 未解決・保留・意図的にやらなかったこと。解決したら【解決済み】を付けて結論を残す -->
 - **AI Studio の名残が残っている。** README の Gemini API キーの説明、`index.html` の importmap（React 19・genai）と Tailwind の CDN 読み込み、存在しない `/index.css` の参照、`tsc_output.txt`、空の `docs/bugfix_event_column_scrolling/` と `services/`。片付けるかどうかは未決定。
-- **アプリ名・アイコンの変更は自動保存されない。** 自動リロードは、手元の未保存の変更があっても確認なしに上書きする。仕様なのか不具合なのかは未確認。
+- 【解決済み】**アプリ名・アイコンの変更は自動保存されなかった。** 不具合として直した（T3）。自動リロードが、手元の未保存の変更を確認なしに上書きする件は未決定（T4）。
 - **Vitest 3 系に既知の脆弱性がある**（GHSA-82fw-gwwq-j7x9 など。4.1.11 以降で修正）。開発時にローカルで使うだけなので、今は 3 系のまま。直すには Vite 6 以降への更新が必要。
 
 ## Consolidated Principles 統合した原則
