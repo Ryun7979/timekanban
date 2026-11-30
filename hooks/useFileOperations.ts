@@ -2,6 +2,9 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Task, Category, CalendarEvent, DialogType, DialogOptions } from '../types';
 import { buildExportData, ExportOverrides } from '../utils/exportData';
 import { decideAutoReload } from '../utils/autoReload';
+import { createSerialQueue } from '../utils/serialQueue';
+import { normalizeTasks, normalizeCategories, normalizeEvents } from '../utils/normalizeData';
+import { toLocalDateStr } from '../utils/dateUtils';
 
 
 interface UseFileOperationsProps {
@@ -51,7 +54,10 @@ export const useFileOperations = ({
 }: UseFileOperationsProps) => {
 
     const lastModifiedRef = useRef<number>(0);
-    const isSaving = useRef(false);
+    // ファイルの読み書きは1件ずつ行う。並行すると、遅れて終わった古い保存が新しい内容を上書きするため
+    const [enqueueFileJob] = useState(createSerialQueue);
+    // 終わっていない保存の数
+    const savingCountRef = useRef(0);
     // 手元に、ファイルへ保存していない変更があるか。変更は必ず tryAutoSave を通るので、そこで記録する
     const hasUnsavedChangesRef = useRef(false);
     // 変更の通し番号。保存中に次の変更が来たとき、古い保存の成功で「保存済み」にしないため
@@ -66,7 +72,11 @@ export const useFileOperations = ({
         if (changeSeqRef.current === seq) hasUnsavedChangesRef.current = false;
     };
     const [showAutoSaveSuccess, setShowAutoSaveSuccess] = useState(false);
-    const [showAutoSaveError, setShowAutoSaveError] = useState(false);
+    const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
+    const notifyAutoSaveError = (message: string) => {
+        setAutoSaveError(message);
+        setTimeout(() => setAutoSaveError(null), 5000);
+    };
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -96,10 +106,16 @@ export const useFileOperations = ({
 
             const applyData = () => {
                 try {
-                    if (data.appName) setAppName(data.appName);
-                    if (data.appIcon) setAppIcon(data.appIcon);
+                    if (data.appName) setAppName(String(data.appName));
+                    if (data.appIcon) setAppIcon(String(data.appIcon));
                     // events が無い古いファイルでは、今のイベントを残す
-                    replaceData({ categories: data.categories, tasks: data.tasks, events: data.events || undefined });
+                    const today = toLocalDateStr(new Date());
+                    const newCategories = normalizeCategories(data.categories);
+                    replaceData({
+                        categories: newCategories,
+                        tasks: normalizeTasks(data.tasks, newCategories, today),
+                        events: Array.isArray(data.events) ? normalizeEvents(data.events, today) : undefined
+                    });
 
                     setCurrentFileHandle(fileHandle);
                     hasUnsavedChangesRef.current = false;
@@ -171,7 +187,7 @@ export const useFileOperations = ({
         if (!autoUpdateEnabled || !currentFileHandle) return;
 
         const checkFile = async () => {
-            if (isSaving.current) return;
+            if (savingCountRef.current > 0) return;
             try {
                 const file = await currentFileHandle.getFile();
                 const action = decideAutoReload({
@@ -184,6 +200,8 @@ export const useFileOperations = ({
                 if (action === 'reload') {
                     console.log("File change detected, reloading...");
                     const data = await readFile(file);
+                    // 読んでいる間に操作が始まっていたら、差し替えずに次の確認に任せる
+                    if (isDialogOpenRef.current || hasUnsavedChangesRef.current || savingCountRef.current > 0) return;
                     processImportedData(data, currentFileHandle, true); // silent reload
                 } else if (action === 'confirm') {
                     // 手元に未保存の変更があるので、黙って上書きせずに尋ねる
@@ -212,6 +230,17 @@ export const useFileOperations = ({
         return () => clearInterval(interval);
     }, [autoUpdateEnabled, currentFileHandle, readFile, processImportedData, openDialog, closeDialog]);
 
+    // 外部の変更がないことを確かめて保存し、保存後の更新日時を覚える
+    const saveAndTrack = useCallback(async (data: any) => {
+        await saveFile(data, { checkCollision: true, lastModified: lastModifiedRef.current });
+        try {
+            const file = await currentFileHandle.getFile();
+            lastModifiedRef.current = file.lastModified;
+        } catch (e) {
+            console.warn("Failed to update lastModifiedRef after save", e);
+        }
+    }, [saveFile, currentFileHandle]);
+
     // --- Try Auto Save ---
     const tryAutoSave = useCallback(async (overrides?: ExportOverrides) => {
         hasUnsavedChangesRef.current = true;
@@ -219,20 +248,12 @@ export const useFileOperations = ({
         if (!autoSaveEnabled || !currentFileHandle) return;
 
         try {
-            isSaving.current = true;
+            savingCountRef.current += 1;
+            // 書き込む内容は、順番を待つ前（変更した時点）に決める
             const data = getExportData(overrides);
-            await saveFile(data, { checkCollision: true, lastModified: lastModifiedRef.current });
+            await enqueueFileJob(() => saveAndTrack(data));
             console.log("Auto-saved successfully.");
             markSaved(seq);
-
-            if (currentFileHandle) {
-                try {
-                    const file = await currentFileHandle.getFile();
-                    lastModifiedRef.current = file.lastModified;
-                } catch (e) {
-                    console.warn("Failed to update lastModifiedRef after auto-save", e);
-                }
-            }
 
             setShowAutoSaveSuccess(true);
             setTimeout(() => setShowAutoSaveSuccess(false), 2000);
@@ -240,13 +261,14 @@ export const useFileOperations = ({
             console.error("Auto-save failed:", e);
             if (e.name === 'FileCollisionError') {
                 setAutoSaveEnabled(false);
-                setShowAutoSaveError(true);
-                setTimeout(() => setShowAutoSaveError(false), 5000);
+                notifyAutoSaveError('自動保存停止（競合）');
+            } else {
+                notifyAutoSaveError('自動保存に失敗しました');
             }
         } finally {
-            isSaving.current = false;
+            savingCountRef.current -= 1;
         }
-    }, [autoSaveEnabled, currentFileHandle, getExportData, saveFile, setAutoSaveEnabled]);
+    }, [autoSaveEnabled, currentFileHandle, getExportData, enqueueFileJob, saveAndTrack, setAutoSaveEnabled]);
 
     // --- Export / Save ---
     const handleExport = useCallback(() => {
@@ -282,20 +304,11 @@ export const useFileOperations = ({
         }
 
         try {
-            isSaving.current = true;
+            savingCountRef.current += 1;
             const seq = changeSeqRef.current;
             const data = getExportData();
-            await saveFile(data, { checkCollision: true, lastModified: lastModifiedRef.current });
+            await enqueueFileJob(() => saveAndTrack(data));
             markSaved(seq);
-
-            if (currentFileHandle) {
-                try {
-                    const file = await currentFileHandle.getFile();
-                    lastModifiedRef.current = file.lastModified;
-                } catch (e) {
-                    console.warn("Failed to update lastModifiedRef after save", e);
-                }
-            }
 
             console.log("File saved successfully.");
             setShowAutoSaveSuccess(true);
@@ -312,7 +325,7 @@ export const useFileOperations = ({
                         try {
                             const seq = changeSeqRef.current;
                             const data = getExportData();
-                            await saveFile(data, { checkCollision: false });
+                            await enqueueFileJob(() => saveFile(data, { checkCollision: false }));
                             markSaved(seq);
                             if (currentFileHandle) {
                                 const file = await currentFileHandle.getFile();
@@ -359,17 +372,16 @@ export const useFileOperations = ({
                 });
             }
         } finally {
-            isSaving.current = false;
+            savingCountRef.current -= 1;
         }
-    }, [currentFileHandle, handleExport, getExportData, saveFile, openDialog, setCurrentFileHandle, closeDialog]);
+    }, [currentFileHandle, handleExport, getExportData, saveFile, enqueueFileJob, saveAndTrack, openDialog, setCurrentFileHandle, closeDialog]);
 
     // --- Reload ---
-    const handleReload = useCallback(async () => {
-        if (!currentFileHandle) return;
-
+    const reloadCurrentFile = useCallback(async () => {
         try {
-            const data = await reloadFile();
+            const data = await enqueueFileJob(reloadFile);
             processImportedData(data, currentFileHandle, true);
+            closeDialog();
         } catch (error: any) {
             console.error("Reload Error:", error);
             let message = `ファイルの読み込み中にエラーが発生しました。\n${error.message || '不明なエラー'}`;
@@ -384,7 +396,21 @@ export const useFileOperations = ({
                 message: message
             });
         }
-    }, [currentFileHandle, reloadFile, processImportedData, openDialog, setCurrentFileHandle]);
+    }, [currentFileHandle, enqueueFileJob, reloadFile, processImportedData, openDialog, closeDialog, setCurrentFileHandle]);
+
+    const handleReload = useCallback(() => {
+        if (!currentFileHandle) return;
+
+        if (hasUnsavedChangesRef.current) {
+            openDialog('confirm', {
+                title: '未保存の変更があります',
+                message: '読み込み直すと、手元の未保存の変更は失われます。読み込み直しますか？',
+                onConfirm: reloadCurrentFile
+            });
+            return;
+        }
+        reloadCurrentFile();
+    }, [currentFileHandle, openDialog, reloadCurrentFile]);
 
     // --- Import Handlers ---
     const importDataFromFile = useCallback((file: File, fileHandle: any = null) => {
@@ -496,7 +522,7 @@ export const useFileOperations = ({
         handleGlobalDrop,
         isDragFileOver,
         showAutoSaveSuccess,
-        showAutoSaveError,
+        autoSaveError,
         fileInputRef
     };
 };

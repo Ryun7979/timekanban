@@ -4,6 +4,9 @@ import { getColorDef } from '../../utils/colors';
 import { getTaskDisplayName } from '../../utils/taskUtils';
 import { TaskCard } from './TaskCard';
 
+// イベント列のセルを表す、ドロップ先の ID（カテゴリの ID ではない）
+export const EVENT_COLUMN_ID = 'events-column';
+
 interface TimelineRowProps {
     dateStr: string;
     day: number;
@@ -29,6 +32,7 @@ interface TimelineRowProps {
     onTaskDragEnd: () => void;
 
     onEventDragStart: (e: React.DragEvent, event: CalendarEvent, type: 'move' | 'resize-start' | 'resize-end', dateStr?: string) => void;
+    onEventDragEnd: () => void;
     onEventClick: (event: CalendarEvent) => void;
 
     monthIdx: number;
@@ -39,7 +43,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
     dateStr, day, currentDayDate, isWeekend, isToday, isCompactMode, ROW_HEIGHT,
     events, maxLanes, eventLanes, columns, groupBy, tasks, dragGhost,
     onDragOver, onDrop, onCellClick, onTaskClick, onTaskComplete, onTaskDragStart, onTaskDragEnd,
-    onEventDragStart, onEventClick, monthIdx, dayIdx
+    onEventDragStart, onEventDragEnd, onEventClick, monthIdx, dayIdx
 }) => {
     return (
         <div
@@ -49,7 +53,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
         >
 
             {/* Date Column (Sticky) */}
-            <div className={`w-16 md:w-24 flex-shrink-0 ${isCompactMode ? 'p-0 justify-center' : 'p-2 justify-center'} border-r border-slate-200 flex flex-col items-center text-slate-500 sticky left-0 z-[700] shadow-[1px_0_0_0_rgba(226,232,240,1)] ${isToday ? 'bg-blue-50 text-blue-600' : (isWeekend ? 'bg-slate-50' : 'bg-white')}`}>
+            <div className={`w-24 flex-shrink-0 ${isCompactMode ? 'p-0 justify-center' : 'p-2 justify-center'} border-r border-slate-200 flex flex-col items-center text-slate-500 sticky left-0 z-[700] shadow-[1px_0_0_0_rgba(226,232,240,1)] ${isToday ? 'bg-blue-50 text-blue-600' : (isWeekend ? 'bg-slate-50' : 'bg-white')}`}>
                 <span className={`${isCompactMode ? 'text-[10px] font-medium' : 'text-xl font-bold'} leading-none`}>{day}</span>
                 {!isCompactMode && (
                     <span className="text-[10px] uppercase font-medium mt-1">
@@ -61,7 +65,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
 
             {/* Event Column Cells (Sticky) */}
             <div
-                className={`flex-shrink-0 border-r border-slate-200 relative group transition-colors sticky left-16 md:left-24 shadow-[1px_0_0_0_rgba(226,232,240,1)] ${isWeekend ? 'bg-slate-50/50' : 'bg-white'} hover:bg-slate-50/80 hover:!z-[4500]`}
+                className={`flex-shrink-0 border-r border-slate-200 relative group transition-colors sticky left-24 shadow-[1px_0_0_0_rgba(226,232,240,1)] ${isWeekend ? 'bg-slate-50/50' : 'bg-white'} hover:bg-slate-50/80 hover:!z-[4500]`}
                 style={{
                     width: Math.max(96, (maxLanes * 36) + 16) + 'px',
                     zIndex: (() => {
@@ -70,8 +74,8 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                         return hasEventStart ? (4000 + globalDayIndex) : (3000 - globalDayIndex);
                     })()
                 }}
-                onDragOver={(e) => onDragOver(e, dateStr, 'events-column')}
-                onDrop={(e) => onDrop(e, dateStr, 'events-column')}
+                onDragOver={(e) => onDragOver(e, dateStr, EVENT_COLUMN_ID)}
+                onDrop={(e) => onDrop(e, dateStr, EVENT_COLUMN_ID)}
             >
                 <div className={`absolute inset-0 ${isWeekend ? 'bg-slate-50' : 'bg-white'} -z-10`} />
 
@@ -99,6 +103,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                                             className={`w-1.5 h-full rounded-full ${colorDef.value} opacity-80 ${isCompactMode ? '' : 'cursor-move hover:w-2 hover:opacity-100'} relative transition-all`}
                                             draggable={!isCompactMode}
                                             onDragStart={(e) => onEventDragStart(e, event, 'move', dateStr)}
+                                            onDragEnd={onEventDragEnd}
                                             onClick={(e) => { e.stopPropagation(); if (!isCompactMode) onEventClick(event); }}
                                         >
                                             {!isCompactMode && isStart && (

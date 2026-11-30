@@ -39,7 +39,8 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({ task, onClick, on
     const tooltip = `${task.title} ${subtaskStatus}\n日付: ${task.date}\n担当: ${displayName || '未設定'}`;
 
     return (
-      <div id={id} className="relative group/task w-full flex-shrink-0" style={{ marginBottom: '0.33px' }}>
+      // 圧縮表示では編集しない。セルの「新規タスク」も開かないように止める
+      <div id={id} onClick={(e) => e.stopPropagation()} className="relative group/task w-full flex-shrink-0" style={{ marginBottom: '0.33px' }}>
         <div
           className={`${colorDef.value} rounded-sm hover:opacity-100 transition-opacity w-full`}
           style={{ height: '6px' }}

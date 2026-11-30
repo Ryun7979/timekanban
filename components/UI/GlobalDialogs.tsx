@@ -122,6 +122,8 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
     const getTitle = () => {
         if (props.title) return props.title;
         if (type === 'task-form') return props.task?.id ? 'タスク編集' : '新規タスク';
+        if (type === 'event-form') return props.event?.id ? 'イベント編集' : '新規イベント';
+        if (type === 'calendar') return '日付を選択';
         return '';
     };
 

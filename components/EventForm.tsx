@@ -19,14 +19,16 @@ export const EventForm: React.FC<EventFormProps> = ({ initialEvent, onSubmit, on
     const [endDate, setEndDate] = useState(initialEvent?.endDate || toLocalDateStr(new Date()));
     const [color, setColor] = useState(initialEvent?.color || 'bg-blue-500');
 
+    // Basic validation
+    const validatePeriod = () => {
+        if (startDate <= endDate) return true;
+        alert("開始日は終了日より前の日付にしてください。");
+        return false;
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-
-        // Basic validation
-        if (startDate > endDate) {
-            alert("開始日は終了日より前の日付にしてください。");
-            return;
-        }
+        if (!validatePeriod()) return;
 
         onSubmit({
             id: initialEvent?.id,
@@ -37,8 +39,10 @@ export const EventForm: React.FC<EventFormProps> = ({ initialEvent, onSubmit, on
         });
     };
 
-    const handleDuplicate = () => {
+    const handleDuplicate = (e: React.MouseEvent<HTMLButtonElement>) => {
         if (!onDuplicate) return;
+        // 保存と同じ入力チェックを通す
+        if (!e.currentTarget.form?.reportValidity() || !validatePeriod()) return;
         onDuplicate({
             title,
             startDate,

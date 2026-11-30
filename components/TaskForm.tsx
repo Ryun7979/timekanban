@@ -326,7 +326,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onS
             <Button
               type="button"
               variant="secondary"
-              onClick={() => {
+              onClick={(e) => {
+                // 保存と同じ入力チェックを通す
+                if (!e.currentTarget.form?.reportValidity()) return;
                 // Duplicate Logic
                 const duplicatedSubtasks = subtasks.map(s => ({ ...s, id: crypto.randomUUID() }));
                 onSubmit({

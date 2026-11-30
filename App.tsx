@@ -4,6 +4,7 @@ import { getTaskDisplayName } from './utils/taskUtils';
 import { TimelineGrid } from './components/Timeline/TimelineGrid';
 import { CalendarPicker } from './components/UI/CalendarPicker';
 import { useKanbanData } from './hooks/useKanbanData';
+import { useFitScale } from './hooks/useFitScale';
 import { useFileSystem } from './hooks/useFileSystem';
 import { useDialog } from './hooks/useDialog';
 import { useFileOperations } from './hooks/useFileOperations';
@@ -11,9 +12,11 @@ import { useTaskOperations } from './hooks/useTaskOperations';
 import { GlobalDialogs } from './components/UI/GlobalDialogs';
 import { Header } from './components/Layout/Header';
 import { RemainingTaskList } from './components/Timeline/RemainingTaskList';
-import { toLocalDateStr, parseLocalDate } from './utils/dateUtils';
+import { toLocalDateStr, parseLocalDate, addMonths } from './utils/dateUtils';
 
 const App: React.FC = () => {
+  useFitScale();
+
   // --- Data & State ---
   const {
     tasks,
@@ -88,6 +91,9 @@ const App: React.FC = () => {
   // --- Keyboard Shortcuts (Undo/Redo) ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // ダイアログの裏のデータは変えない
+      if (dialogOpen) return;
+
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
         return;
@@ -112,21 +118,18 @@ const App: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo, fileOps, tasks, categories, events, autoSaveEnabled]);
+  }, [undo, redo, fileOps, tasks, categories, events, autoSaveEnabled, dialogOpen]);
 
   // --- Helpers ---
   const navigateDate = (direction: 'prev' | 'next') => {
     const monthsToAdd = 1;
     const factor = direction === 'next' ? 1 : -1;
-    const newDate = new Date(currentDate);
-    newDate.setMonth(newDate.getMonth() + (monthsToAdd * factor));
-    setCurrentDate(newDate);
+    setCurrentDate(addMonths(currentDate, monthsToAdd * factor));
   };
 
   const getPeriodLabel = () => {
-    const end = new Date(currentDate);
     const monthsToAdd = viewMode === '1month' ? 1 : viewMode === '3months' ? 3 : 6;
-    end.setMonth(end.getMonth() + monthsToAdd - 1);
+    const end = addMonths(currentDate, monthsToAdd - 1);
 
     if (viewMode === '1month') {
       return currentDate.toLocaleDateString('ja-JP', { month: 'long', year: 'numeric' });
@@ -149,7 +152,7 @@ const App: React.FC = () => {
   // --- Render ---
   return (
     <div
-      className="flex flex-col h-screen bg-slate-50 relative"
+      className="flex flex-col h-full bg-slate-50 relative"
       onDragEnter={fileOps.handleGlobalDragEnter}
       onDragOver={fileOps.handleGlobalDragOver}
       onDragLeave={fileOps.handleGlobalDragLeave}
@@ -173,7 +176,7 @@ const App: React.FC = () => {
         appIcon={appIcon}
         currentFileName={currentFileHandle?.name}
         showAutoSaveSuccess={fileOps.showAutoSaveSuccess}
-        showAutoSaveError={fileOps.showAutoSaveError}
+        autoSaveError={fileOps.autoSaveError}
         onOpenSettings={taskOps.openSettings}
         onQuickSave={fileOps.handleQuickSave}
         onReload={fileOps.handleReload}
@@ -198,7 +201,8 @@ const App: React.FC = () => {
       />
 
       <div className="flex flex-1 overflow-hidden">
-        <main className="flex-1 overflow-hidden relative">
+        {/* isolate: 表の中の重なり順を、ファイルドロップの案内などより上に出さない */}
+        <main className="flex-1 overflow-hidden relative isolate">
           <TimelineGrid
             tasks={tasks}
             columns={timelineColumns}
@@ -225,14 +229,14 @@ const App: React.FC = () => {
         </main>
 
         {/* Right Sidebar (Calendar) */}
-        <aside className="w-80 bg-white border-l border-slate-200 flex flex-col hidden xl:flex z-20 shadow-[-4px_0_15px_-3px_rgb(0_0_0_/_0.05)]">
-          <div className="p-4 border-b border-slate-100 font-bold text-slate-500 flex items-center gap-2">
+        <aside className="w-80 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col z-20 shadow-[-4px_0_15px_-3px_rgb(0_0_0_/_0.05)]">
+          <div className="flex-none px-4 py-3 border-b border-slate-100 font-bold text-slate-500 flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
             カレンダー
           </div>
-          <div className="overflow-y-auto p-2 custom-scrollbar">
+          <div className="overflow-y-auto px-6 py-2 custom-scrollbar">
             <CalendarPicker
               initialDate={currentDate}
               tasks={tasks}
@@ -240,7 +244,7 @@ const App: React.FC = () => {
             />
           </div>
 
-          <div className="flex-1 overflow-hidden border-t border-slate-100 flex flex-col min-h-0">
+          <div className="flex-1 overflow-hidden border-t border-slate-100 flex flex-col min-h-[170px]">
             <RemainingTaskList
               tasks={tasks}
               categories={categories}
@@ -249,7 +253,7 @@ const App: React.FC = () => {
           </div>
 
           {/* Settings in Sidebar */}
-          <div className="p-4 border-t border-slate-100 bg-slate-50 space-y-3">
+          <div className="flex-none px-4 py-3 border-t border-slate-100 bg-slate-50 flex gap-6">
             <div className="flex items-center space-x-2">
               <input
                 type="checkbox"

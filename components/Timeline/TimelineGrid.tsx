@@ -1,7 +1,7 @@
 import React, { useMemo, useCallback, useRef, useEffect } from 'react';
 import { Task, Category, CalendarEvent, ViewMode, GroupByMode, DragGhost } from '../../types';
 import { TimelineHeader } from './TimelineHeader';
-import { TimelineRow } from './TimelineRow';
+import { TimelineRow, EVENT_COLUMN_ID } from './TimelineRow';
 import { toLocalDateStr, addDays, diffDays } from '../../utils/dateUtils';
 
 interface TimelineGridProps {
@@ -141,6 +141,9 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   // --- Handlers ---
 
   const handleDragOver = useCallback((e: React.DragEvent, dateStr: string, columnId: string) => {
+    // ファイルのドロップは App 側で扱う
+    if (e.dataTransfer.types.includes('Files')) return;
+
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (!dragGhost || dragGhost.date !== dateStr || dragGhost.columnId !== columnId) {
@@ -173,6 +176,8 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   } | null>(null);
 
   const handleEventDragStart = useCallback((e: React.DragEvent, event: CalendarEvent, type: 'move' | 'resize-start' | 'resize-end', dateStr?: string) => {
+    // 端のつまみは本体の中にあるので、伝わると本体の「移動」で上書きされる
+    e.stopPropagation();
     eventDragState.current = {
       eventId: event.id,
       type,
@@ -191,6 +196,11 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
     }
   }, []);
 
+  const handleEventDragEnd = useCallback(() => {
+    eventDragState.current = null;
+    setDragGhost(null);
+  }, [setDragGhost]);
+
   // Modify handleDrop to support events
   const handleDropWithEvents = useCallback((e: React.DragEvent, dateStr: string, columnId: string) => {
     e.preventDefault();
@@ -198,6 +208,8 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
 
     const taskId = e.dataTransfer.getData('text/task-id');
     if (taskId) {
+      // イベント列はタスクの置き場ではない
+      if (columnId === EVENT_COLUMN_ID) return;
       onTaskMove(taskId, dateStr, columnId);
       return;
     }
@@ -290,6 +302,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                       onTaskDragStart={onTaskDragStart}
                       onTaskDragEnd={onTaskDragEnd}
                       onEventDragStart={handleEventDragStart}
+                      onEventDragEnd={handleEventDragEnd}
                       onEventClick={onEventClick}
                       monthIdx={mIdx}
                       dayIdx={dIdx}

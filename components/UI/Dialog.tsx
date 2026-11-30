@@ -13,6 +13,8 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
+      // 日本語変換の取り消しの Esc では閉じない（229 は変換中のキー入力）
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape') onClose();
     };
 
@@ -33,7 +35,7 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm transition-opacity p-4">
       <div
         ref={dialogRef}
-        className={`bg-white rounded-xl shadow-2xl w-full ${width} transform transition-all flex flex-col max-h-[90vh]`}
+        className={`bg-white rounded-xl shadow-2xl w-full ${width} transform transition-all flex flex-col max-h-full`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"

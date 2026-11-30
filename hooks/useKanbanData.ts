@@ -1,37 +1,35 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Task, Category, CalendarEvent } from '../types';
 import { INITIAL_CATEGORIES, INITIAL_TASKS, INITIAL_EVENTS, DEFAULT_APP_NAME, DEFAULT_APP_ICON } from '../utils/constants';
+import { normalizeTasks, normalizeCategories, normalizeEvents } from '../utils/normalizeData';
+import { toLocalDateStr } from '../utils/dateUtils';
+
+// localStorage の値を読む。無いか、配列として読めなければ初期値を使う
+const loadArray = (key: string, initial: any[]): any[] => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+        return Array.isArray(saved) ? saved : initial;
+    } catch (e) {
+        console.error(`Failed to load ${key} from localStorage`, e);
+        return initial;
+    }
+};
+
+const loadInitialData = () => {
+    const today = toLocalDateStr(new Date());
+    const categories = normalizeCategories(loadArray('kanban-categories', INITIAL_CATEGORIES));
+    return {
+        categories,
+        tasks: normalizeTasks(loadArray('kanban-tasks', INITIAL_TASKS), categories, today),
+        events: normalizeEvents(loadArray('kanban-events', INITIAL_EVENTS), today),
+    };
+};
 
 export const useKanbanData = () => {
-    const [tasks, setTasks] = useState<Task[]>(() => {
-        try {
-            const saved = localStorage.getItem('kanban-tasks');
-            return saved ? JSON.parse(saved) : INITIAL_TASKS;
-        } catch (e) {
-            console.error("Failed to load tasks from localStorage", e);
-            return INITIAL_TASKS;
-        }
-    });
-
-    const [events, setEvents] = useState<CalendarEvent[]>(() => {
-        try {
-            const saved = localStorage.getItem('kanban-events');
-            return saved ? JSON.parse(saved) : INITIAL_EVENTS;
-        } catch (e) {
-            console.error("Failed to load events from localStorage", e);
-            return INITIAL_EVENTS;
-        }
-    });
-
-    const [categories, setCategories] = useState<Category[]>(() => {
-        try {
-            const saved = localStorage.getItem('kanban-categories');
-            return saved ? JSON.parse(saved) : INITIAL_CATEGORIES;
-        } catch (e) {
-            console.error("Failed to load categories from localStorage", e);
-            return INITIAL_CATEGORIES;
-        }
-    });
+    const [initial] = useState(loadInitialData);
+    const [tasks, setTasks] = useState<Task[]>(initial.tasks);
+    const [events, setEvents] = useState<CalendarEvent[]>(initial.events);
+    const [categories, setCategories] = useState<Category[]>(initial.categories);
 
     const [appName, setAppName] = useState(() => {
         return localStorage.getItem('kanban-app-name') || DEFAULT_APP_NAME;

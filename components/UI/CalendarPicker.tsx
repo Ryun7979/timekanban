@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Task } from '../../types';
 import { Button } from './Button';
 import { toLocalDateStr } from '../../utils/dateUtils';
@@ -13,6 +13,11 @@ interface CalendarPickerProps {
 
 export const CalendarPicker: React.FC<CalendarPickerProps> = ({ initialDate, tasks, onSelect, onCancel }) => {
   const [viewDate, setViewDate] = useState(new Date(initialDate));
+
+  // 外から日付が変わったら（月送りなど）、その月を表示する
+  useEffect(() => {
+    setViewDate(new Date(initialDate));
+  }, [initialDate]);
 
   // タスクがある日付のマップを作成 (YYYY-MM-DD -> colors[])
   const tasksByDate = useMemo(() => {

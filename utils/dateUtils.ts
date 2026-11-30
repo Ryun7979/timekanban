@@ -30,3 +30,11 @@ export const diffDays = (a: string, b: string): number => {
     // 夏時間の影響を受けないよう UTC で差を取る
     return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
 };
+
+/** n か月ずらす。ずらした先の月にその日がなければ、月末にする（1/31 の1か月後は 2/28） */
+export const addMonths = (date: Date, n: number): Date => {
+    const y = date.getFullYear();
+    const m = date.getMonth() + n;
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(date.getDate(), lastDay));
+};
