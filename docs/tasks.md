@@ -14,11 +14,12 @@
 ---
 
 ## T3. アプリ名・アイコンの変更が自動保存されない
-- 状態: 要相談（仕様か不具合かをユーザーに確かめる）
+- 状態: 作業中（2026-11-30）
 - 症状: 設定画面でアプリ名・アイコンを変えても、自動保存が ON のときにファイルへ書き込まれない。次の自動リロードで元に戻る可能性がある。
 - 関係する場所: `hooks/useTaskOperations.ts` の `openSettings`（`onSettingsSave`）、`hooks/useFileOperations.ts` の `getExportData` / `tryAutoSave`（`appName` / `appIcon` を上書きできない）
-- 完了の条件: 方針を決めてから定める。
-- 進捗メモ: なし
+- 方針（2026-11-30 にユーザーと決定）: 不具合として直す。設定の保存で自動保存を呼ぶ。Undo の対象にはしない。
+- 完了の条件: 自動保存 ON で名前・アイコンを変えると、ファイルに新しい値が書き込まれる。`npm run check` が通る。
+- 進捗メモ: 実装と検証は済み（2026-11-30）。`utils/exportData.ts` の `buildExportData` で `appName` / `appIcon` を上書きできるようにし、`onSettingsSave` から `tryAutoSave` を呼ぶ。`npm run check` が通り、画面でもファイルに新しい名前とアイコンが書き込まれることを確かめた。残りはコミットと archive への移動。
 
 ## T4. 自動リロードが、手元の未保存の変更を確認なしに上書きする
 - 状態: 要相談（どう振る舞うべきかをユーザーと決める）

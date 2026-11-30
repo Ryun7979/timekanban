@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Task, Category, CalendarEvent, DialogType, DialogOptions } from '../types';
+import { buildExportData, ExportOverrides } from '../utils/exportData';
 
 
 interface UseFileOperationsProps {
@@ -57,18 +58,8 @@ export const useFileOperations = ({
     const dragCounter = useRef(0);
 
     // --- Helper: Get Export Data ---
-    const getExportData = useCallback((overrides?: { tasks?: Task[], categories?: Category[], events?: CalendarEvent[] }) => {
-        return {
-            meta: {
-                version: '1.0',
-                exportedAt: new Date().toISOString(),
-            },
-            appName,
-            appIcon,
-            categories: overrides?.categories || categories,
-            tasks: overrides?.tasks || tasks,
-            events: overrides?.events || events
-        };
+    const getExportData = useCallback((overrides?: ExportOverrides) => {
+        return buildExportData({ appName, appIcon, categories, tasks, events }, overrides);
     }, [appName, appIcon, categories, tasks, events]);
 
     // --- Process Imported Data ---
@@ -179,7 +170,7 @@ export const useFileOperations = ({
     }, [autoUpdateEnabled, currentFileHandle, readFile, processImportedData]);
 
     // --- Try Auto Save ---
-    const tryAutoSave = useCallback(async (overrides?: { tasks?: Task[], categories?: Category[], events?: CalendarEvent[] }) => {
+    const tryAutoSave = useCallback(async (overrides?: ExportOverrides) => {
         if (!autoSaveEnabled || !currentFileHandle) return;
 
         try {

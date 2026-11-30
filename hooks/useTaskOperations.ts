@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Task, Category, CalendarEvent, GroupByMode, DialogType, DialogOptions } from '../types';
 import { INITIAL_TASKS, INITIAL_CATEGORIES, DEFAULT_APP_NAME, DEFAULT_APP_ICON } from '../utils/constants';
 import { toLocalDateStr } from '../utils/dateUtils';
+import { ExportOverrides } from '../utils/exportData';
 
 interface UseTaskOperationsProps {
     tasks: Task[];
@@ -17,7 +18,7 @@ interface UseTaskOperationsProps {
     setCurrentFileHandle: (h: any) => void;
 
     updateData: (updates: { tasks?: Task[], categories?: Category[], events?: CalendarEvent[] }) => void;
-    tryAutoSave: (overrides?: { tasks?: Task[], categories?: Category[], events?: CalendarEvent[] }) => void;
+    tryAutoSave: (overrides?: ExportOverrides) => void;
 
     groupBy: GroupByMode;
     currentDate: Date;
@@ -279,6 +280,8 @@ export const useTaskOperations = ({
             onSettingsSave: (name, icon) => {
                 setAppName(name);
                 setAppIcon(icon);
+                // 状態の更新はまだ反映されていないので、新しい値を渡して保存する
+                tryAutoSave({ appName: name, appIcon: icon });
                 closeDialog();
             },
             onResetData: () => {
@@ -309,7 +312,7 @@ export const useTaskOperations = ({
             }
         });
     }, [
-        appName, appIcon, currentFileName, openDialog, closeDialog,
+        appName, appIcon, currentFileName, openDialog, closeDialog, tryAutoSave,
         setAppName, setAppIcon, replaceData, setCurrentFileHandle,
         setCurrentDate, setViewMode, setGroupBy, setIsCompactMode, setAutoSaveEnabled, setAutoUpdateEnabled
     ]);
