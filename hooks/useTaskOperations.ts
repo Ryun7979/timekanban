@@ -10,8 +10,8 @@ interface UseTaskOperationsProps {
     appName: string;
     appIcon: string;
 
-    setTasks: (t: Task[]) => void;
-    setCategories: (c: Category[]) => void;
+    // データを丸ごと差し替え、Undo 履歴を消す
+    replaceData: (data: { tasks?: Task[], categories?: Category[], events?: CalendarEvent[] }) => void;
     setAppName: (n: string) => void;
     setAppIcon: (i: string) => void;
     setCurrentFileHandle: (h: any) => void;
@@ -21,8 +21,6 @@ interface UseTaskOperationsProps {
 
     groupBy: GroupByMode;
     currentDate: Date;
-
-    setEvents: (e: CalendarEvent[]) => void;
 
     // View State Setters
     setCurrentDate: (d: Date) => void;
@@ -45,9 +43,7 @@ export const useTaskOperations = ({
     events,
     appName,
     appIcon,
-    setTasks,
-    setCategories,
-    setEvents,
+    replaceData,
     setAppName,
     setAppIcon,
     setCurrentFileHandle,
@@ -292,9 +288,7 @@ export const useTaskOperations = ({
                     message: '本当にすべてのデータ（タスク、カテゴリ、イベント、設定）を初期化しますか？\nこの操作は取り消せません。',
                     onConfirm: () => {
                         // Reset all data
-                        setTasks(INITIAL_TASKS);
-                        setCategories(INITIAL_CATEGORIES);
-                        setEvents([]);
+                        replaceData({ tasks: INITIAL_TASKS, categories: INITIAL_CATEGORIES, events: [] });
                         setAppName(DEFAULT_APP_NAME);
                         setAppIcon(DEFAULT_APP_ICON);
                         setCurrentFileHandle(null);
@@ -316,7 +310,7 @@ export const useTaskOperations = ({
         });
     }, [
         appName, appIcon, currentFileName, openDialog, closeDialog,
-        setAppName, setAppIcon, setTasks, setCategories, setEvents, setCurrentFileHandle,
+        setAppName, setAppIcon, replaceData, setCurrentFileHandle,
         setCurrentDate, setViewMode, setGroupBy, setIsCompactMode, setAutoSaveEnabled, setAutoUpdateEnabled
     ]);
 

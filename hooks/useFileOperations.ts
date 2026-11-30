@@ -4,11 +4,10 @@ import { Task, Category, CalendarEvent, DialogType, DialogOptions } from '../typ
 
 interface UseFileOperationsProps {
     tasks: Task[];
-    setTasks: (tasks: Task[]) => void;
     categories: Category[];
-    setCategories: (categories: Category[]) => void;
     events: CalendarEvent[];
-    setEvents: (events: CalendarEvent[]) => void;
+    // データを丸ごと差し替え、Undo 履歴を消す
+    replaceData: (data: { tasks?: Task[], categories?: Category[], events?: CalendarEvent[] }) => void;
     appName: string;
     setAppName: (name: string) => void;
     appIcon: string;
@@ -33,9 +32,10 @@ interface UseFileOperationsProps {
 }
 
 export const useFileOperations = ({
-    tasks, setTasks,
-    categories, setCategories,
-    events, setEvents,
+    tasks,
+    categories,
+    events,
+    replaceData,
     appName, setAppName,
     appIcon, setAppIcon,
     autoSaveEnabled, setAutoSaveEnabled,
@@ -90,9 +90,8 @@ export const useFileOperations = ({
                 try {
                     if (data.appName) setAppName(data.appName);
                     if (data.appIcon) setAppIcon(data.appIcon);
-                    setCategories(data.categories);
-                    setTasks(data.tasks);
-                    if (data.events) setEvents(data.events);
+                    // events が無い古いファイルでは、今のイベントを残す
+                    replaceData({ categories: data.categories, tasks: data.tasks, events: data.events || undefined });
 
                     setCurrentFileHandle(fileHandle);
 
@@ -127,7 +126,7 @@ export const useFileOperations = ({
                 });
             }
         }
-    }, [setAppName, setAppIcon, setCategories, setTasks, setEvents, setCurrentFileHandle, openDialog, closeDialog]);
+    }, [setAppName, setAppIcon, replaceData, setCurrentFileHandle, openDialog, closeDialog]);
 
     // --- Auto-Load Last File ---
     useEffect(() => {
@@ -145,27 +144,9 @@ export const useFileOperations = ({
                             console.error("Auto-load failed:", e);
                             openDialog('alert', { title: '自動読み込みエラー', message: `ファイルの読み込みに失敗しました。\n${e.message || '不明なエラー'}` });
                         }
-                    } else {
-                        openDialog('confirm', {
-                            title: '以前のファイルを開く',
-                            message: `前回開いていたファイル「${handle.name}」を読み込みますか？\n（ブラウザにより権限の確認が求められます）`,
-                            onConfirm: async () => {
-                                closeDialog();
-                                try {
-                                    if ((await (handle as any).requestPermission(opts)) === 'granted') {
-                                        const file = await handle.getFile();
-                                        const data = await readFile(file);
-                                        processImportedData(data, handle, true);
-                                    } else {
-                                        openDialog('alert', { title: '権限エラー', message: 'ファイルへのアクセスが許可されませんでした。' });
-                                    }
-                                } catch (e: any) {
-                                    console.error("Permission request failed:", e);
-                                    openDialog('alert', { title: '読み込みエラー', message: `権限の要求中にエラーが発生しました。\n${e.message || '不明なエラー'}` });
-                                }
-                            }
-                        });
                     }
+                    // 権限が切れている（ブラウザを起動し直した）ときは何も尋ねず、
+                    // localStorage のデータで始める。ファイルは「開く」から選び直す。
                 }
             } catch (e: any) {
                 console.error("Failed to restore handle:", e);
@@ -173,7 +154,7 @@ export const useFileOperations = ({
             }
         };
         init();
-    }, [restoreLastHandle, readFile, processImportedData, openDialog, closeDialog]);
+    }, [restoreLastHandle, readFile, processImportedData, openDialog]);
 
     // --- Auto Update Polling ---
     useEffect(() => {

@@ -16,12 +16,12 @@ import { toLocalDateStr, parseLocalDate } from './utils/dateUtils';
 const App: React.FC = () => {
   // --- Data & State ---
   const {
-    tasks, setTasks,
-    categories, setCategories,
-    events, setEvents,
+    tasks,
+    categories,
+    events,
     appName, setAppName,
     appIcon, setAppIcon,
-    updateData, undo, redo
+    updateData, replaceData, undo, redo
   } = useKanbanData();
 
   const fileSystem = useFileSystem();
@@ -62,9 +62,10 @@ const App: React.FC = () => {
   const { dialogOpen, dialogType, dialogProps, openDialog, closeDialog } = useDialog();
 
   const fileOps = useFileOperations({
-    tasks, setTasks,
-    categories, setCategories,
-    events, setEvents,
+    tasks,
+    categories,
+    events,
+    replaceData,
     appName, setAppName,
     appIcon, setAppIcon,
     autoSaveEnabled, setAutoSaveEnabled,
@@ -75,7 +76,7 @@ const App: React.FC = () => {
 
   const taskOps = useTaskOperations({
     tasks, categories, events, appName, appIcon,
-    setTasks, setCategories, setEvents, setAppName, setAppIcon, setCurrentFileHandle,
+    replaceData, setAppName, setAppIcon, setCurrentFileHandle,
     setCurrentDate, setViewMode, setGroupBy, setIsCompactMode, setAutoSaveEnabled, setAutoUpdateEnabled,
     updateData, tryAutoSave: fileOps.tryAutoSave,
     groupBy, currentDate,

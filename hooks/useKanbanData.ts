@@ -90,6 +90,17 @@ export const useKanbanData = () => {
         setFuture([]);
     }, [tasks, categories, events]);
 
+    // ファイル読み込み・全初期化など、データを丸ごと差し替える操作用。
+    // 差し替える前の状態へ Undo で戻れないよう、履歴を消す。
+    const replaceData = useCallback((data: { tasks?: Task[], categories?: Category[], events?: CalendarEvent[] }) => {
+        if (data.tasks) setTasks(data.tasks);
+        if (data.categories) setCategories(data.categories);
+        if (data.events) setEvents(data.events);
+
+        setPast([]);
+        setFuture([]);
+    }, []);
+
     const undo = useCallback(() => {
         if (past.length === 0) return null;
 
@@ -124,16 +135,14 @@ export const useKanbanData = () => {
 
     return {
         tasks,
-        setTasks,
         categories,
-        setCategories,
         events,
-        setEvents,
         appName,
         setAppName,
         appIcon,
         setAppIcon,
         updateData,
+        replaceData,
         undo,
         redo,
         canUndo: past.length > 0,
