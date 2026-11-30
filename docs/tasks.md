@@ -52,16 +52,6 @@
 - 対象: `App.tsx`、`components/UI/GlobalDialogs.tsx`（手順の開閉は `helpOpen` で持っていて、設定画面を閉じると閉じる）
 - 完了の条件: `npm run check` が通る。`fetch` を偽の応答（`{"ok":false,"code":"auth"}` など）に差し替えて、エラー表示からの遷移を画面で確かめる。Google へは送らない。
 
-## T21. アイコンだけのボタンに名前を付ける
-- 状態: 作業中（2026-11-30）
-- 優先度: 低
-- 症状: 読み上げソフトや自動操作から、何のボタンか分からない。2026-11-30 の確認で名前が無かったもの:
-  - ダイアログの閉じるボタン（`components/UI/Dialog.tsx` の `<button>`）
-  - 設定のアイコンの選択（`components/SettingsForm.tsx` の `<button>`）
-  - ミニカレンダーの日付（`components/UI/CalendarPicker.tsx`。「2026年11月30日」のように読めるようにする）
-- 内容: `aria-label` を付ける。アイコンの選択には `aria-pressed` も付ける。ほかにも同じものがあれば同じように直す。
-- 完了の条件: `npm run check` が通る。見た目が変わらない。アプリ内ブラウザの `read_page` で、上のボタンに名前が出る。
-
 ## T22. 見出しのボード名が短く切れる
 - 状態: 作業中（2026-11-30）
 - 優先度: 低
