@@ -16,6 +16,7 @@ import { RemainingTaskList } from './components/Timeline/RemainingTaskList';
 import { toLocalDateStr, parseLocalDate, addMonths } from './utils/dateUtils';
 import { getViewRange, formatViewRange } from './utils/viewRange';
 import { writeStorage, hasStorageWriteError, subscribeStorageWriteError } from './utils/storage';
+import { parseViewSettings, VIEW_SETTINGS_KEY, ViewSettings } from './utils/viewSettings';
 
 const App: React.FC = () => {
   useFitScale();
@@ -37,9 +38,16 @@ const App: React.FC = () => {
 
   // View State
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [viewMode, setViewMode] = useState<ViewMode>('6months');
-  const [groupBy, setGroupBy] = useState<GroupByMode>('category');
-  const [isCompactMode, setIsCompactMode] = useState(false);
+  const [initialView] = useState(() => {
+    try {
+      return parseViewSettings(localStorage.getItem(VIEW_SETTINGS_KEY));
+    } catch {
+      return parseViewSettings(null);
+    }
+  });
+  const [viewMode, setViewMode] = useState<ViewMode>(initialView.viewMode);
+  const [groupBy, setGroupBy] = useState<GroupByMode>(initialView.groupBy);
+  const [isCompactMode, setIsCompactMode] = useState(initialView.isCompactMode);
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(() => {
     try {
       const item = localStorage.getItem('autoSaveEnabled');
@@ -64,6 +72,11 @@ const App: React.FC = () => {
   useEffect(() => {
     writeStorage('autoUpdateEnabled', JSON.stringify(autoUpdateEnabled));
   }, [autoUpdateEnabled]);
+
+  useEffect(() => {
+    const settings: ViewSettings = { viewMode, groupBy, isCompactMode };
+    writeStorage(VIEW_SETTINGS_KEY, JSON.stringify(settings));
+  }, [viewMode, groupBy, isCompactMode]);
 
   const storageWriteError = useSyncExternalStore(subscribeStorageWriteError, hasStorageWriteError);
 
