@@ -71,7 +71,7 @@ export const TaskCard: React.FC<TaskCardProps> = React.memo(({ task, onClick, on
       <div className={`absolute left-0 top-0 bottom-0 w-1 ${task.isDone ? 'bg-slate-400' : colorDef.value}`}></div>
 
       <div className="pl-2">
-        <h4 className={`text-sm font-medium leading-tight mb-1 truncate ${task.isDone ? 'line-through text-slate-500' : isAllCompleted ? 'line-through text-slate-500 opacity-80' : 'text-slate-800'}`}>{task.title}</h4>
+        <h4 className={`text-sm font-medium leading-tight mb-1 truncate ${task.isDone ? 'line-through text-slate-500' : isAllCompleted ? 'line-through text-slate-500 opacity-80' : 'text-slate-800'}`} title={task.title}>{task.title}</h4>
 
         {(() => {
           const displayName = getTaskDisplayName(task);

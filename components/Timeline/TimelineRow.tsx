@@ -128,7 +128,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
 
                                         {!isCompactMode && (isStart || ((day === 1 || rowIndex === 0) && event.startDate < dateStr)) && (
                                             <div
-                                                className={`absolute left-3 top-0 z-30 whitespace-nowrap text-xs font-bold text-slate-700 px-0.5 py-1.5 rounded shadow-sm border border-slate-100 pointer-events-none ${colorDef.lightBg} bg-opacity-90`}
+                                                className={`absolute left-3 top-0 z-30 whitespace-nowrap text-xs font-bold tracking-[0.15em] text-slate-700 px-1 py-2 rounded shadow-sm border border-slate-100 pointer-events-none ${colorDef.lightBg} bg-opacity-90`}
                                                 style={{ writingMode: 'vertical-rl' }}
                                             >
                                                 {event.title}

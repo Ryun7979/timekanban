@@ -19,10 +19,12 @@ export const EventForm: React.FC<EventFormProps> = ({ initialEvent, onSubmit, on
     const [endDate, setEndDate] = useState(initialEvent?.endDate || toLocalDateStr(new Date()));
     const [color, setColor] = useState(initialEvent?.color || 'bg-blue-500');
 
-    // Basic validation
+    // 期間の誤りは、フォームの中に出す（openDialog を使うと、編集中のフォームが消える）
+    const [periodError, setPeriodError] = useState('');
+
     const validatePeriod = () => {
         if (startDate <= endDate) return true;
-        alert("開始日は終了日より前の日付にしてください。");
+        setPeriodError('開始日は終了日より前の日付にしてください。');
         return false;
     };
 
@@ -74,7 +76,8 @@ export const EventForm: React.FC<EventFormProps> = ({ initialEvent, onSubmit, on
                             required
                             className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                             value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
+                            onChange={(e) => { setStartDate(e.target.value); setPeriodError(''); }}
+                            aria-invalid={!!periodError}
                         />
                     </div>
                     <div>
@@ -84,9 +87,13 @@ export const EventForm: React.FC<EventFormProps> = ({ initialEvent, onSubmit, on
                             required
                             className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                             value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
+                            onChange={(e) => { setEndDate(e.target.value); setPeriodError(''); }}
+                            aria-invalid={!!periodError}
                         />
                     </div>
+                    {periodError && (
+                        <p role="alert" className="col-span-2 -mt-2 text-sm text-red-600">{periodError}</p>
+                    )}
                 </div>
 
                 <div>
