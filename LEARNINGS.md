@@ -21,6 +21,8 @@
 - **アプリ内ブラウザの寸法は、`clientWidth` などは縮小前、`getBoundingClientRect` は縮小後（zoom 倍）の値になる。** 枠が隠れているとスクリーンショットの座標系（800x600）と画面（1024x768）が食い違うので、`rect * 800 / 1024` で換算してから `zoom` で撮る（T22・T29）。
 - **見出しの幅の調整は、文字を差し替えて全要素の幅とはみ出し（`scrollWidth - clientWidth`）を数値で測ると速い。** React を通さず `h1.textContent` を書き換えても、配置はそのまま測れる（T22）。
 
+- **同期のエラー表示は、headless Chrome で `window.fetch` を偽の応答に差し替え、`--host-resolver-rules` で script.google.com を塞ぐと、Google に送らずに全種類を試せる。** 専用の `--user-data-dir` を使えば、5173 が使用中でも利用者の保存データに触れない（T20）。
+
 ## Mistakes to Avoid 失敗と再発防止
 <!-- 実際に踏んだ失敗と、次回の回避手順。重大なものは【重大】を先頭に付ける -->
 - **日付文字列を `toISOString().split('T')[0]` で作らず、`new Date('YYYY-MM-DD')` で読まない。** どちらも UTC 基準なので、日本時間 0:00〜8:59 は前日になる。`utils/dateUtils.ts` の `toLocalDateStr` / `parseLocalDate` / `addDays` / `diffDays` を使う（T1 で修正済み）。
@@ -57,6 +59,9 @@
 - **画面全体はエラーバウンダリ（`components/ErrorBoundary.tsx`）で包んでいる。** 落ちた後は `useFitScale` が動かず `#root` の大きさが合わせ直されないので、エラー画面は `fixed inset-0` で出す（T27）。
 - **表示の設定（表示期間・列の分け方・縮小表示）は `kanban-view-settings` に覚える**（T28）。表示中の日付は覚えない。
 - **1280px の配置では、見出しの中央の操作が 625px、右側が最小 217px で、ボード名の欄は最大 172px（`max-w-[10.75rem]`、全角11文字程度）**（T22）。見出しに操作を足すときは、この幅が減る。
+
+- **完了の判定は `taskUtils` の `isFinished` を使う。** 残タスク一覧だけ独自の判定で、時間軸の件数と食い違っていた（T23 で揃えた）。期限切れは `isOverdue`。
+- **同期が ON の ID は 1000 件まで残す**（`prunePick`、T17、2026-11-30 にユーザーと決定）。削除と同時に消さないのは、Undo で戻るタスクや別のボードのタスクと区別できないため。
 
 ## Open Questions 要調整
 <!-- 未解決・保留・意図的にやらなかったこと。解決したら【解決済み】を付けて結論を残す -->
