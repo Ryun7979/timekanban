@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { Task, Category, CalendarEvent, ViewMode, GroupByMode, DragGhost } from '../../types';
 import { TimelineHeader } from './TimelineHeader';
 import { TimelineRow, EVENT_COLUMN_ID } from './TimelineRow';
@@ -21,8 +21,6 @@ interface TimelineGridProps {
   onCategoryAdd: () => void;
   onCategoryUpdate: (id: string, name: string) => void;
   onCategoryDelete: (id: string) => void;
-  setDragGhost: (ghost: DragGhost | null) => void;
-  dragGhost: DragGhost | null;
   isCompactMode: boolean;
 }
 
@@ -42,10 +40,10 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   onCategoryAdd,
   onCategoryUpdate,
   onCategoryDelete,
-  setDragGhost,
-  dragGhost,
   isCompactMode
 }) => {
+  // ドラッグ先はここで持つ。App に置くと、セルを移るたびに画面全体を描き直すことになる
+  const [dragGhost, setDragGhost] = useState<DragGhost | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const ROW_HEIGHT = isCompactMode ? 12 : 48;
@@ -116,10 +114,11 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
 
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    if (!dragGhost || dragGhost.date !== dateStr || dragGhost.columnId !== columnId) {
-      setDragGhost({ date: dateStr, columnId });
-    }
-  }, [dragGhost, setDragGhost]);
+    // dragGhost に依存させない。参照が変わると全行を描き直すことになる
+    setDragGhost(prev =>
+      prev?.date === dateStr && prev.columnId === columnId ? prev : { date: dateStr, columnId }
+    );
+  }, []);
 
   // Task Drag Start
   const onTaskDragStart = useCallback((e: React.DragEvent, task: Task) => {
@@ -130,7 +129,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
 
   const onTaskDragEnd = useCallback(() => {
     setDragGhost(null);
-  }, [setDragGhost]);
+  }, []);
 
   // Event Dragging Logic needs state ref because standard DnD API ...
   // Wait, I stripped handleEventDragStart logic in TimelineRow?
@@ -169,7 +168,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   const handleEventDragEnd = useCallback(() => {
     eventDragState.current = null;
     setDragGhost(null);
-  }, [setDragGhost]);
+  }, []);
 
   // Modify handleDrop to support events
   const handleDropWithEvents = useCallback((e: React.DragEvent, dateStr: string, columnId: string) => {
@@ -210,25 +209,29 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
 
       eventDragState.current = null;
     }
-  }, [setDragGhost, onTaskMove, events, onEventDateUpdate]);
+  }, [onTaskMove, events, onEventDateUpdate]);
 
 
+  // 見出しはドラッグ先に関係しないので、ドラッグ中は描き直さない
+  const header = useMemo(() => (
+    <TimelineHeader
+      monthsData={monthsData}
+      isCompactMode={isCompactMode}
+      maxLanes={maxLanes}
+      columns={columns}
+      groupBy={groupBy}
+      tasks={tasks}
+      onCategoryUpdate={onCategoryUpdate}
+      onCategoryDelete={onCategoryDelete}
+      onCategoryAdd={onCategoryAdd}
+    />
+  ), [monthsData, isCompactMode, maxLanes, columns, groupBy, tasks, onCategoryUpdate, onCategoryDelete, onCategoryAdd]);
 
   return (
     <div className="flex flex-col h-full relative" ref={containerRef}>
       <div className="flex-1 overflow-auto custom-scrollbar relative" id="timeline-scroll-container">
         <div className="min-w-max">
-          <TimelineHeader
-            monthsData={monthsData}
-            isCompactMode={isCompactMode}
-            maxLanes={maxLanes}
-            columns={columns}
-            groupBy={groupBy}
-            tasks={tasks}
-            onCategoryUpdate={onCategoryUpdate}
-            onCategoryDelete={onCategoryDelete}
-            onCategoryAdd={onCategoryAdd}
-          />
+          {header}
           {monthsData.map((m, mIdx) => (
             <div key={`${m.year}-${m.month}`}>
               {m.days.map((d, dIdx) => {
@@ -250,7 +253,6 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                     <TimelineRow
                       dateStr={dateStr}
                       day={d}
-                      currentDayDate={dateObj}
                       isWeekend={isWeekend}
                       isToday={isToday}
                       isCompactMode={isCompactMode}
@@ -261,7 +263,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                       columns={columns}
                       groupBy={groupBy}
                       tasks={tasks}
-                      dragGhost={dragGhost}
+                      ghostColumnId={dragGhost?.date === dateStr ? dragGhost.columnId : null}
                       onDragOver={handleDragOver}
                       onDrop={handleDropWithEvents}
                       onCellClick={onCellClick}

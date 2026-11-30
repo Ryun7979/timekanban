@@ -1,7 +1,8 @@
 import React from 'react';
-import { Category, CalendarEvent, DragGhost, GroupByMode, Task } from '../../types';
+import { Category, CalendarEvent, GroupByMode, Task } from '../../types';
 import { getColorDef } from '../../utils/colors';
 import { getTaskDisplayName } from '../../utils/taskUtils';
+import { parseLocalDate } from '../../utils/dateUtils';
 import { TaskCard } from './TaskCard';
 
 // イベント列のセルを表す、ドロップ先の ID（カテゴリの ID ではない）
@@ -10,7 +11,6 @@ export const EVENT_COLUMN_ID = 'events-column';
 interface TimelineRowProps {
     dateStr: string;
     day: number;
-    currentDayDate: Date;
     isWeekend: boolean;
     isToday: boolean;
     isCompactMode: boolean;
@@ -21,7 +21,7 @@ interface TimelineRowProps {
     columns: Category[];
     groupBy: GroupByMode;
     tasks: Task[];
-    dragGhost: DragGhost | null;
+    ghostColumnId: string | null; // この行にあるドラッグ先の列。なければ null
 
     onDragOver: (e: React.DragEvent, dateStr: string, columnId: string) => void;
     onDrop: (e: React.DragEvent, dateStr: string, columnId: string) => void;
@@ -39,8 +39,8 @@ interface TimelineRowProps {
 }
 
 export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
-    dateStr, day, currentDayDate, isWeekend, isToday, isCompactMode, ROW_HEIGHT,
-    events, maxLanes, eventLanes, columns, groupBy, tasks, dragGhost,
+    dateStr, day, isWeekend, isToday, isCompactMode, ROW_HEIGHT,
+    events, maxLanes, eventLanes, columns, groupBy, tasks, ghostColumnId,
     onDragOver, onDrop, onCellClick, onTaskClick, onTaskComplete, onTaskDragStart, onTaskDragEnd,
     onEventDragStart, onEventDragEnd, onEventClick, rowIndex
 }) => {
@@ -56,7 +56,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                 <span className={`${isCompactMode ? 'text-[10px] font-medium' : 'text-xl font-bold'} leading-none`}>{day}</span>
                 {!isCompactMode && (
                     <span className="text-[10px] uppercase font-medium mt-1">
-                        {currentDayDate.toLocaleDateString('ja-JP', { weekday: 'short' })}
+                        {parseLocalDate(dateStr).toLocaleDateString('ja-JP', { weekday: 'short' })}
                     </span>
                 )}
                 {isToday && <span className={`text-[9px] bg-blue-100 text-blue-600 px-1.5 rounded-full ${isCompactMode ? 'ml-1' : 'mt-1'}`}>{isCompactMode ? '' : '今日'}</span>}
@@ -158,7 +158,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                             return displayName === col.id;
                         }
                     });
-                    const isGhostHere = dragGhost?.columnId === col.id && dragGhost?.date === dateStr;
+                    const isGhostHere = ghostColumnId === col.id;
 
                     return (
                         <div

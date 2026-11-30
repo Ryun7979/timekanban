@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ViewMode, GroupByMode, DragGhost } from './types';
+import { ViewMode, GroupByMode } from './types';
 import { getTaskDisplayName } from './utils/taskUtils';
 import { TimelineGrid } from './components/Timeline/TimelineGrid';
 import { CalendarPicker } from './components/UI/CalendarPicker';
@@ -52,7 +52,6 @@ const App: React.FC = () => {
       return false;
     }
   });
-  const [dragGhost, setDragGhost] = useState<DragGhost | null>(null);
 
   useEffect(() => {
     localStorage.setItem('autoSaveEnabled', JSON.stringify(autoSaveEnabled));
@@ -213,8 +212,6 @@ const App: React.FC = () => {
             onCategoryAdd={taskOps.addCategory}
             onCategoryUpdate={taskOps.updateCategory}
             onCategoryDelete={taskOps.deleteCategory}
-            setDragGhost={setDragGhost}
-            dragGhost={dragGhost}
             isCompactMode={isCompactMode}
           />
         </main>
