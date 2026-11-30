@@ -6,10 +6,12 @@
 ## Patterns That Work 効いたこと
 <!-- 安く確実に目的を達した手順や調べ方。「次も同じ状況でそのまま使えるか」が基準 -->
 - **全体の把握は `hooks/` の4ファイルから読む。** 状態（useKanbanData）、ファイル入出力（useFileSystem / useFileOperations）、操作（useTaskOperations）に分かれていて、App.tsx はそれをつなぐだけ。
+- **時刻帯に依存するテストは `vi.stubEnv('TZ', 'Asia/Tokyo')` で固定する。** `@types/node` が入っていないので、`process.env.TZ` と書くと型チェックで落ちる。冒頭で `getTimezoneOffset() === -540` を確かめるテストを置くと、時刻帯の切り替えが本当に効いているかがわかる。
+- **画面で時刻を固定して確かめるには、ページ上で `window.Date` を差し替え、`#root` を作り直してから `import('/index.tsx?x=…')` し直す。** PC の時計を変えなくても、朝の時刻での「今日」の表示や初期値を確かめられる。ドラッグは `new DataTransfer()` を使った `DragEvent` の dragstart → drop で再現できる。
 
 ## Mistakes to Avoid 失敗と再発防止
 <!-- 実際に踏んだ失敗と、次回の回避手順。重大なものは【重大】を先頭に付ける -->
-- **日付文字列を `toISOString().split('T')[0]` で作らない。** UTC 基準なので、日本時間 0:00〜8:59 は前日になる。タイムラインの各セルはローカル日付（`getDateStr`）で作っているため、「今日」の強調・新規タスクの初期日付・自動スクロール先がずれる（2026-11-30 時点で約10か所、未修正）。ローカル日付を返す関数を `utils/` に作って使う。
+- **日付文字列を `toISOString().split('T')[0]` で作らず、`new Date('YYYY-MM-DD')` で読まない。** どちらも UTC 基準なので、日本時間 0:00〜8:59 は前日になる。`utils/dateUtils.ts` の `toLocalDateStr` / `parseLocalDate` / `addDays` / `diffDays` を使う（T1 で修正済み）。
 - **ファイル読み込みでデータを差し替えても Undo 履歴は消えない。** `processImportedData` は `setTasks` などを直接呼ぶため、読み込み後に Ctrl+Z を押すと読み込む前の状態に戻る（未修正）。
 
 ## Domain Knowledge 業務・仕事の事実
