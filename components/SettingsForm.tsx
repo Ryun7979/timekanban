@@ -1,23 +1,48 @@
 
 import React, { useState } from 'react';
 import { Button } from './UI/Button';
+import { CalendarSyncSettings } from './CalendarSyncSettings';
+import { CalendarForm, CalendarSync } from '../hooks/useCalendarSync';
+import { canEnableBoard, isValidGasUrl } from '../utils/calendarSync';
 import { APP_ICONS } from '../utils/icons';
 
 interface SettingsFormProps {
     currentName: string;
     currentIcon: string;
     currentFileName?: string;
+    calendarSync: CalendarSync;
     onSave: (name: string, icon: string) => void;
     onReset?: () => void;
     onCancel: () => void;
 }
 
-export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, currentIcon, currentFileName, onSave, onReset, onCancel }) => {
+export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, currentIcon, currentFileName, calendarSync, onSave, onReset, onCancel }) => {
     const [name, setName] = useState(currentName);
     const [icon, setIcon] = useState(currentIcon);
+    const [calendar, setCalendar] = useState<CalendarForm>(() => ({
+        enabled: calendarSync.settings.boards.includes(currentName),
+        url: calendarSync.settings.url,
+        secret: calendarSync.settings.secret,
+    }));
+    const [calendarError, setCalendarError] = useState('');
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        const form = { ...calendar, url: calendar.url.trim(), secret: calendar.secret.trim() };
+        if (form.enabled) {
+            const error = !canEnableBoard(name) ? '書き出すには、このボードのタイトルを付けてください。'
+                : !isValidGasUrl(form.url) ? 'URLには、GASのウェブアプリのURL（https://script.google.com/…/exec）を入れてください。'
+                : !form.secret ? '合言葉を入れてください。'
+                : '';
+            setCalendarError(error);
+            if (error) return;
+        }
+        calendarSync.saveSettings(form, currentName, name);
+        onSave(name, icon);
+    };
 
     return (
-        <form onSubmit={(e) => { e.preventDefault(); onSave(name, icon); }} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
 
             <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-700">タイトル</label>
@@ -53,6 +78,8 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, current
                     ))}
                 </div>
             </div>
+
+            <CalendarSyncSettings sync={calendarSync} value={calendar} onChange={setCalendar} error={calendarError} />
 
             {/* Danger Zone */}
             {onReset && (

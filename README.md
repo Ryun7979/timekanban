@@ -23,6 +23,10 @@ npm run dev
 
 JSON ファイルへの上書き保存には File System Access API を使うため、Chrome か Edge で開いてください。非対応のブラウザでは、ダウンロードでの保存になります。
 
+## Googleカレンダーへの書き出し
+
+未完了のタスクとイベントを、自分の Googleカレンダーに書き出せます（一方向、任意）。設定の手順は [docs/calendar-sync.md](docs/calendar-sync.md) を見てください。
+
 ## 検証
 
 ```

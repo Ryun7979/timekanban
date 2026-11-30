@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { CalendarPicker } from './CalendarPicker';
 import { PromptForm } from './PromptForm';
 import { SettingsForm } from '../SettingsForm';
+import { CalendarSync } from '../../hooks/useCalendarSync';
 import { DEFAULT_APP_NAME, DEFAULT_APP_ICON } from '../../utils/constants';
 
 interface GlobalDialogsProps {
@@ -16,6 +17,7 @@ interface GlobalDialogsProps {
     onClose: () => void;
     categories: Category[];
     currentDate: Date;
+    calendarSync: CalendarSync;
     saveTask: (task: Partial<Task>) => void;
     deleteTask: (taskId: string) => void;
     saveEvent: (event: Partial<CalendarEvent>) => void;
@@ -30,6 +32,7 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
     onClose,
     categories,
     currentDate,
+    calendarSync,
     saveTask,
     deleteTask,
     saveEvent,
@@ -74,6 +77,7 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
                         currentName={props.currentAppName || DEFAULT_APP_NAME}
                         currentIcon={props.currentAppIcon || DEFAULT_APP_ICON}
                         currentFileName={props.currentFileName}
+                        calendarSync={calendarSync}
                         onSave={(name, icon) => props.onSettingsSave?.(name, icon)}
                         onReset={props.onResetData}
                         onCancel={onClose}

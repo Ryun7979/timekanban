@@ -6,6 +6,7 @@ import { CalendarPicker } from './components/UI/CalendarPicker';
 import { useKanbanData } from './hooks/useKanbanData';
 import { useFitScale } from './hooks/useFitScale';
 import { useFileSystem } from './hooks/useFileSystem';
+import { useCalendarSync } from './hooks/useCalendarSync';
 import { useDialog } from './hooks/useDialog';
 import { useFileOperations } from './hooks/useFileOperations';
 import { useTaskOperations } from './hooks/useTaskOperations';
@@ -27,6 +28,8 @@ const App: React.FC = () => {
     appIcon, setAppIcon,
     updateData, replaceData, undo, redo
   } = useKanbanData();
+
+  const calendarSync = useCalendarSync({ board: appName, tasks, categories, events });
 
   const fileSystem = useFileSystem();
   const { currentFileHandle, setCurrentFileHandle } = fileSystem;
@@ -241,6 +244,15 @@ const App: React.FC = () => {
             />
           </div>
 
+          {calendarSync.status.message && (
+            <div
+              className={`flex-none px-4 py-2 border-t border-slate-100 text-xs truncate ${calendarSync.status.state === 'error' ? 'text-red-600' : 'text-slate-400'}`}
+              title={calendarSync.status.message}
+            >
+              Googleカレンダー: {calendarSync.status.message}
+            </div>
+          )}
+
           {/* Settings in Sidebar */}
           <div className="flex-none px-4 py-3 border-t border-slate-100 bg-slate-50 flex gap-6">
             <div className="flex items-center space-x-2">
@@ -278,6 +290,7 @@ const App: React.FC = () => {
         onClose={closeDialog}
         categories={categories}
         currentDate={currentDate}
+        calendarSync={calendarSync}
         saveTask={taskOps.saveTask}
         deleteTask={taskOps.deleteTask}
         saveEvent={taskOps.saveEvent}
