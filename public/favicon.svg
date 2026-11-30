@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 左の縦線＝日付の軸、右の帯＝列に並ぶカード -->
+  <rect width="32" height="32" rx="7" fill="#2563eb"/>
+  <rect x="5" y="5" width="2" height="22" rx="1" fill="#93c5fd"/>
+  <rect x="10" y="5" width="8" height="13" rx="2" fill="#fff"/>
+  <rect x="10" y="20" width="8" height="7" rx="2" fill="#93c5fd"/>
+  <rect x="20" y="5" width="8" height="6" rx="2" fill="#93c5fd"/>
+  <rect x="20" y="13" width="8" height="14" rx="2" fill="#fbbf24"/>
+</svg>
