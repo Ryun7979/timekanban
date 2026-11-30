@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Task, Category, Subtask } from '../types';
 import { Button } from './UI/Button';
 
-import { COLORS_LIST } from '../utils/colors';
+import { COLORS_LIST, getCategoryColor } from '../utils/colors';
 import { toLocalDateStr } from '../utils/dateUtils';
 import { getTaskDisplayName } from '../utils/taskUtils';
 
@@ -20,7 +20,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onS
   const [date, setDate] = useState(initialTask?.date || toLocalDateStr(new Date()));
   const [categoryId, setCategoryId] = useState(initialTask?.categoryId || categories[0]?.id || '');
   const [assignee, setAssignee] = useState(initialTask?.assignee || '');
-  const [color, setColor] = useState(initialTask?.color || 'bg-blue-500');
+  // 新規タスクは、色を手で選ぶまでカテゴリの色に従う。既存のタスクはカテゴリを変えても色を変えない
+  const [pickedColor, setPickedColor] = useState(initialTask?.color || (initialTask?.id ? 'bg-blue-500' : ''));
+  const color = pickedColor || getCategoryColor(categories, categoryId);
   const [subtasks, setSubtasks] = useState<Subtask[]>(initialTask?.subtasks || []);
   const [isCompleted, setIsCompleted] = useState(initialTask?.isCompleted || false);
   const [isDone, setIsDone] = useState(initialTask?.isDone || false);
@@ -195,7 +197,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({ initialTask, categories, onS
                 <button
                   key={c.value}
                   type="button"
-                  onClick={() => setColor(c.value)}
+                  onClick={() => setPickedColor(c.value)}
                   className={`w-6 h-6 rounded-full ${c.value} transition-transform hover:scale-110 focus:outline-none ${color === c.value ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : ''}`}
                   title={c.name}
                 />

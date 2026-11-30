@@ -20,6 +20,7 @@ interface TimelineGridProps {
   onEventDateUpdate: (eventId: string, newStartDate: string, newEndDate: string) => void;
   onCategoryAdd: () => void;
   onCategoryUpdate: (id: string, name: string) => void;
+  onCategoryColorChange: (id: string, color: string) => void;
   onCategoryDelete: (id: string) => void;
   isCompactMode: boolean;
 }
@@ -39,6 +40,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   onEventDateUpdate,
   onCategoryAdd,
   onCategoryUpdate,
+  onCategoryColorChange,
   onCategoryDelete,
   isCompactMode
 }) => {
@@ -222,10 +224,11 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
       groupBy={groupBy}
       tasks={tasks}
       onCategoryUpdate={onCategoryUpdate}
+      onCategoryColorChange={onCategoryColorChange}
       onCategoryDelete={onCategoryDelete}
       onCategoryAdd={onCategoryAdd}
     />
-  ), [monthsData, isCompactMode, maxLanes, columns, groupBy, tasks, onCategoryUpdate, onCategoryDelete, onCategoryAdd]);
+  ), [monthsData, isCompactMode, maxLanes, columns, groupBy, tasks, onCategoryUpdate, onCategoryColorChange, onCategoryDelete, onCategoryAdd]);
 
   return (
     <div className="flex flex-col h-full relative" ref={containerRef}>

@@ -211,6 +211,7 @@ const App: React.FC = () => {
             onEventDateUpdate={taskOps.handleUpdateEventDate}
             onCategoryAdd={taskOps.addCategory}
             onCategoryUpdate={taskOps.updateCategory}
+            onCategoryColorChange={taskOps.updateCategoryColor}
             onCategoryDelete={taskOps.deleteCategory}
             isCompactMode={isCompactMode}
           />

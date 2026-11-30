@@ -31,6 +31,7 @@ export interface Task {
 export interface Category {
   id: string;
   name: string;
+  color?: string; // 新規タスクの初期色。無ければ青として扱う
 }
 
 export interface DragGhost {

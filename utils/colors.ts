@@ -1,4 +1,6 @@
 
+import { Category } from '../types';
+
 export interface ColorDef {
   name: string;
   value: string; // bg-blue-500
@@ -19,3 +21,7 @@ export const COLORS_LIST: ColorDef[] = [
 export const getColorDef = (colorClass?: string): ColorDef => {
   return COLORS_LIST.find(c => c.value === colorClass) || COLORS_LIST[0];
 };
+
+/** カテゴリのテーマカラー。カテゴリが無い・色が未設定・知らない色なら青 */
+export const getCategoryColor = (categories: Category[], categoryId: string): string =>
+  getColorDef(categories.find(c => c.id === categoryId)?.color).value;

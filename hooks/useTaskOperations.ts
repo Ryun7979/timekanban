@@ -181,6 +181,13 @@ export const useTaskOperations = ({
         tryAutoSave({ categories: newCategories });
     }, [categories, updateData, tryAutoSave]);
 
+    // 新規タスクの初期色を変える。既存のタスクの色は変えない
+    const updateCategoryColor = useCallback((id: string, color: string) => {
+        const newCategories = categories.map(c => c.id === id ? { ...c, color } : c);
+        updateData({ categories: newCategories });
+        tryAutoSave({ categories: newCategories });
+    }, [categories, updateData, tryAutoSave]);
+
     const deleteCategory = useCallback((id: string) => {
         openDialog('confirm', {
             title: 'カテゴリの削除',
@@ -325,6 +332,7 @@ export const useTaskOperations = ({
         moveTask,
         addCategory,
         updateCategory,
+        updateCategoryColor,
         deleteCategory,
         handleCreateEvent,
         handleEditEvent,

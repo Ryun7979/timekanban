@@ -1,6 +1,64 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Category, GroupByMode, Task } from '../../types';
 import { getTaskDisplayName } from '../../utils/taskUtils';
+import { COLORS_LIST, getColorDef } from '../../utils/colors';
+
+interface CategoryColorPickerProps {
+    color?: string;
+    onSelect: (color: string) => void;
+}
+
+// カテゴリの色の丸。クリックで色の一覧を開き、外側のクリックか Esc で閉じる
+const CategoryColorPicker: React.FC<CategoryColorPickerProps> = ({ color, onSelect }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const current = getColorDef(color).value;
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleMouseDown = (e: MouseEvent) => {
+            if (!rootRef.current?.contains(e.target as Node)) setIsOpen(false);
+        };
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setIsOpen(false);
+        };
+        document.addEventListener('mousedown', handleMouseDown);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleMouseDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isOpen]);
+
+    return (
+        <div ref={rootRef} className="flex-shrink-0 flex items-center">
+            <button
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                className={`w-4 h-4 rounded-full ${current} transition-transform hover:scale-110`}
+                title="カテゴリの色を変更"
+                aria-expanded={isOpen}
+            />
+            {isOpen && (
+                <div className="absolute left-1 top-full mt-1 z-10 flex gap-1.5 p-2 bg-white rounded-lg shadow-lg border border-slate-200">
+                    {COLORS_LIST.map((c) => (
+                        <button
+                            key={c.value}
+                            type="button"
+                            onClick={() => {
+                                setIsOpen(false);
+                                // 同じ色なら、Undo の履歴を増やさない
+                                if (c.value !== color) onSelect(c.value);
+                            }}
+                            className={`w-5 h-5 rounded-full ${c.value} transition-transform hover:scale-110 ${current === c.value ? 'ring-2 ring-offset-1 ring-slate-400' : ''}`}
+                            title={c.name}
+                        />
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
 
 interface TimelineHeaderProps {
     monthsData: { year: number; month: number; days: number[] }[];
@@ -10,6 +68,7 @@ interface TimelineHeaderProps {
     groupBy: GroupByMode;
     tasks: Task[];
     onCategoryUpdate: (id: string, name: string) => void;
+    onCategoryColorChange: (id: string, color: string) => void;
     onCategoryDelete: (id: string) => void;
     onCategoryAdd: () => void;
 }
@@ -22,6 +81,7 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
     groupBy,
     tasks,
     onCategoryUpdate,
+    onCategoryColorChange,
     onCategoryDelete,
     onCategoryAdd
 }) => {
@@ -77,6 +137,11 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
                     <div key={col.id} className={`flex-1 ${isCompactMode ? 'min-w-[40px] p-0' : 'min-w-[200px] p-2'} border-r border-slate-200 last:border-r-0 relative group flex items-center justify-center gap-2 bg-slate-50`}>
                         {groupBy === 'category' ? (
                             <>
+                                {isCompactMode ? (
+                                    <div className={`absolute left-0 right-0 top-0 h-1 ${getColorDef(col.color).value}`} />
+                                ) : (
+                                    <CategoryColorPicker color={col.color} onSelect={(color) => onCategoryColorChange(col.id, color)} />
+                                )}
                                 <input
                                     type="text"
                                     value={col.name}
