@@ -6,16 +6,19 @@ interface DialogProps {
   children: React.ReactNode;
   onClose: () => void;
   width?: string;
+  // 右に広げて並べる欄。本文とは別にスクロールする
+  side?: { content: React.ReactNode; onClose: () => void };
 }
 
-export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose, width = "max-w-md" }) => {
+export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose, width = "max-w-md", side }) => {
+  const closeSide = side?.onClose;
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       // 日本語変換の取り消しの Esc では閉じない（229 は変換中のキー入力）
       if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') (closeSide ?? onClose)();
     };
 
     if (isOpen) {
@@ -27,7 +30,7 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose
       document.removeEventListener('keydown', handleEscape);
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, closeSide]);
 
   if (!isOpen) return null;
 
@@ -35,7 +38,7 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm transition-opacity p-4">
       <div
         ref={dialogRef}
-        className={`bg-white rounded-xl shadow-2xl w-full ${width} transform transition-all flex flex-col max-h-full`}
+        className={`bg-white rounded-xl shadow-2xl w-full ${side ? 'max-w-5xl overflow-hidden' : width} transform transition-all flex flex-col max-h-full`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
@@ -52,8 +55,17 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, title, children, onClose
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto custom-scrollbar">
-          {children}
+        {/* 開閉で本文を作り直さないよう、side の有無で構造を変えない（入力中の内容が消えるため） */}
+        <div className="flex min-h-0">
+          <div className={`p-6 overflow-y-auto custom-scrollbar ${side ? 'w-[448px] shrink-0' : 'w-full'}`}>
+            {children}
+          </div>
+          {side && (
+            <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto custom-scrollbar border-l border-slate-200 bg-slate-50">
+              {/* 広がる途中で文章が折り返し直さないよう、幅を固定する */}
+              <div className="w-[560px] p-6">{side.content}</div>
+            </div>
+          )}
         </div>
       </div>
     </div>

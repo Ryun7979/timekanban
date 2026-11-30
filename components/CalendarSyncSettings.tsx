@@ -9,11 +9,13 @@ interface CalendarSyncSettingsProps {
     value: CalendarForm;
     onChange: (value: CalendarForm) => void;
     error: string;
+    helpOpen: boolean;
+    onToggleHelp: () => void;
 }
 
 const inputClass = 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none';
 
-export const CalendarSyncSettings: React.FC<CalendarSyncSettingsProps> = ({ sync, value, onChange, error }) => {
+export const CalendarSyncSettings: React.FC<CalendarSyncSettingsProps> = ({ sync, value, onChange, error, helpOpen, onToggleHelp }) => {
     const [copyResult, setCopyResult] = useState('');
 
     const copyScript = async () => {
@@ -29,15 +31,29 @@ export const CalendarSyncSettings: React.FC<CalendarSyncSettingsProps> = ({ sync
 
     return (
         <div className="space-y-3 pt-6 border-t border-slate-200">
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer select-none">
-                <input
-                    type="checkbox"
-                    checked={value.enabled}
-                    onChange={(e) => onChange({ ...value, enabled: e.target.checked })}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                />
-                このボードをGoogleカレンダーに書き出す
-            </label>
+            <div className="flex items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer select-none">
+                    <input
+                        type="checkbox"
+                        checked={value.enabled}
+                        onChange={(e) => onChange({ ...value, enabled: e.target.checked })}
+                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    このボードをGoogleカレンダーに書き出す
+                </label>
+                <button
+                    type="button"
+                    onClick={onToggleHelp}
+                    aria-expanded={helpOpen}
+                    title="カレンダー同期の手順"
+                    className={`shrink-0 px-2 py-1 text-xs font-medium rounded-lg border transition-colors ${helpOpen
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                >
+                    ？ 手順
+                </button>
+            </div>
 
             {value.enabled && (
                 <div className="space-y-3">

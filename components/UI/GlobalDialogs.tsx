@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { DialogType, DialogOptions, Task, Category, CalendarEvent } from '../../types';
 import { Dialog } from './Dialog';
 import { TaskForm } from '../TaskForm';
@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { CalendarPicker } from './CalendarPicker';
 import { PromptForm } from './PromptForm';
 import { SettingsForm } from '../SettingsForm';
+import { CalendarSyncHelp } from '../CalendarSyncHelp';
 import { CalendarSync } from '../../hooks/useCalendarSync';
 import { DEFAULT_APP_NAME, DEFAULT_APP_ICON } from '../../utils/constants';
 
@@ -39,6 +40,15 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
     deleteEvent,
     duplicateEvent
 }) => {
+    const [helpOpen, setHelpOpen] = useState(false);
+    const closeHelp = useCallback(() => setHelpOpen(false), []);
+    const settingsOpen = isOpen && type === 'settings';
+
+    // 設定画面を閉じたら、次は手順を閉じた状態から始める
+    useEffect(() => {
+        if (!settingsOpen) setHelpOpen(false);
+    }, [settingsOpen]);
+
     if (!isOpen) return null;
 
     const renderDialogContent = () => {
@@ -78,6 +88,8 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
                         currentIcon={props.currentAppIcon || DEFAULT_APP_ICON}
                         currentFileName={props.currentFileName}
                         calendarSync={calendarSync}
+                        helpOpen={helpOpen}
+                        onToggleHelp={() => setHelpOpen(open => !open)}
                         onSave={(name, icon) => props.onSettingsSave?.(name, icon)}
                         onReset={props.onResetData}
                         onCancel={onClose}
@@ -141,6 +153,7 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
             onClose={onClose}
             title={getTitle()}
             width={type === 'task-form' ? 'max-w-xl' : undefined}
+            side={settingsOpen && helpOpen ? { content: <CalendarSyncHelp onClose={closeHelp} />, onClose: closeHelp } : undefined}
         >
             {renderDialogContent()}
         </Dialog>

@@ -11,12 +11,14 @@ interface SettingsFormProps {
     currentIcon: string;
     currentFileName?: string;
     calendarSync: CalendarSync;
+    helpOpen: boolean;
+    onToggleHelp: () => void;
     onSave: (name: string, icon: string) => void;
     onReset?: () => void;
     onCancel: () => void;
 }
 
-export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, currentIcon, currentFileName, calendarSync, onSave, onReset, onCancel }) => {
+export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, currentIcon, currentFileName, calendarSync, helpOpen, onToggleHelp, onSave, onReset, onCancel }) => {
     const [name, setName] = useState(currentName);
     const [icon, setIcon] = useState(currentIcon);
     const [calendar, setCalendar] = useState<CalendarForm>(() => ({
@@ -80,7 +82,7 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ currentName, current
                 </div>
             </div>
 
-            <CalendarSyncSettings sync={calendarSync} value={calendar} onChange={setCalendar} error={calendarError} />
+            <CalendarSyncSettings sync={calendarSync} value={calendar} onChange={setCalendar} error={calendarError} helpOpen={helpOpen} onToggleHelp={onToggleHelp} />
 
             {/* Danger Zone */}
             {onReset && (
