@@ -16,6 +16,7 @@
 - **スマホの縮小表示は、アプリ内ブラウザでは確かめられない。** viewport の初期縮小が再現されず、拡大して見える。headless の Chrome に CDP で `mobile: true` を指定し、`visualViewport.scale` を読む（T11）。
 - **並行する保存の不具合は、`FileSystemWritableFileStream.prototype.close` を1回目だけ遅らせると再現できる。** 普通に速く入力するだけでは出ない（T9）。
 - **行が描き直された回数は、`Date.prototype.toLocaleDateString` を差し替えて `weekday` 付きの呼び出しを数えると、本番ビルドのまま測れる**（曜日は行だけが出している。縮小表示では使えない）。headless Chrome に CDP でつなぐと、利用者の保存データにも動作中の 5173 にも触れずに、変更前後を同じ手順で比べられる（T13）。
+- **GAS につながらないときは、ブラウザの外から `/exec` へ誤った合言葉で POST する。** ブラウザでは CORS で失敗の中身が読めない。401 は匿名アクセスが不許可（公開設定）、404 はデプロイが無い、`{"ok":false,"code":"auth"}` は正常。ホームや編集画面の URL を渡すと developers.google.com に着く（T14）。
 
 ## Mistakes to Avoid 失敗と再発防止
 <!-- 実際に踏んだ失敗と、次回の回避手順。重大なものは【重大】を先頭に付ける -->
@@ -43,7 +44,7 @@
 - **見出しに操作を足すときは、`TimelineGrid` も変更範囲に入れて計画する。** App から `TimelineHeader` へは `TimelineGrid` が props を渡していて、見出しの useMemo の依存にも足す必要がある。
 
 - **Googleカレンダー連携（T14）は、自分の変更だけでなく「表示中の内容が前回送った指紋と違うか」で送る。** ファイルの読み込みや Undo も同じ経路で反映される。ボードの識別はアプリのタイトルで、ON/OFF もボードごと。保存 JSON に ID が無く、再起動後はファイルハンドルも切れるため（2026-11-30、GAS方式はユーザーが選択）。
-- **GAS のウェブアプリへは `text/plain` で POST する。** `application/json` だと事前確認の OPTIONS が飛び、GAS は応答できない。GAS のコードは `?raw` で読み込み、Google の機能だけを代用品にすると Vitest で試せる（T14。本物の GAS との疎通は未確認）。
+- **GAS のウェブアプリへは `text/plain` で POST する。** `application/json` だと事前確認の OPTIONS が飛び、GAS は応答できない。GAS のコードは `?raw` で読み込み、Google の機能だけを代用品にすると Vitest で試せる（T14。本番での同期は 2026-11-30 にユーザーが確認）。
 
 ## Open Questions 要調整
 <!-- 未解決・保留・意図的にやらなかったこと。解決したら【解決済み】を付けて結論を残す -->
