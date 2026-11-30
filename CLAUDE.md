@@ -3,7 +3,7 @@
 縦タイムライン型のカンバンボード（ガントチャートの見通し＋カンバンの柔軟さ）。React 18 + TypeScript + Vite。サーバーなしで、ブラウザだけで動く。
 
 ## このプロジェクトについて
-- Google AI Studio で生成した雛形から育てたもの。Gemini API は使っていない。依存の正は `package.json`。ただし Tailwind CSS だけは `index.html` で CDN から読み込んでいる。
+- Google AI Studio で生成した雛形から育てたもの。Gemini API は使っていない。依存の正は `package.json`。Tailwind CSS は v3.4.17 に固定し、PostCSS として Vite に組み込んでいる（設定は `tailwind.config.js`、読み込みは `index.css`）。
 - データの保存先は2つ。ブラウザの localStorage（常時）と、ユーザーが選んだ JSON ファイル（File System Access API。前回開いたファイルの場所は IndexedDB に保存）。
 
 ## バージョン管理
