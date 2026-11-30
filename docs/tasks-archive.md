@@ -72,3 +72,13 @@
 - 決定（2026-11-30、ユーザーと）: Tailwind の CDN は残し、T8 に分ける。`.env.local` と `package.json` の名前は触らない。
 - 進捗メモ: 2026-11-30 完了。importmap と `/index.css` の参照、`tsc_output.txt`、空のディレクトリを消し、README・`metadata.json`・CLAUDE.md の記述を直した。`npm run check` は通過し、`/index.css` の警告も消えた。画面は9通りの表示で、全要素の位置・大きさ・計算済みスタイルを変更の前後で比べ、差分0。
 - 関係するコミット: 625831d（片付け）
+
+## T6. 依存パッケージの既知の脆弱性に対応する
+- 状態: 完了（2026-11-30）
+- 内容: `npm audit` で、Vitest 3 系（GHSA-82fw-gwwq-j7x9 など。4.1.11 以降で修正）と、@babel/core・browserslist などが報告されている。
+- 進め方の案: まず互換性を壊さない `npm audit fix` を当てる。Vitest 4 以降は Vite 6 以降が必要なので、Vite を上げるかを別に相談する。
+- 完了の条件: `npm run check` が通る。`npm audit` の結果と、残したものの理由を記録する。
+- 決定（2026-11-30、ユーザーと）: Vite 7 + Vitest 4（plugin-react 5）に上げる。`audit fix` だけでは5件残る。Vite 8 + Vitest 5 も0件になるが、ビルドの中身が Rolldown に変わり、出たばかりの版なので見送った。
+- 進捗メモ: 2026-11-30 完了。`npm audit` は 12件 → 0件（残したものはなし。更新前も `--omit=dev` は0件）。vite 5.4.21 → 7.3.8、vitest 3.2.7 → 4.1.12、plugin-react 4.7.0 → 5.2.0。別セッションの開発サーバーが動いていたため `node_modules` には触れず、同じ lock を `npm ci` で入れた複製で検証した。`npm run check` は通過。画面は開発版・ビルド版それぞれ7通りの表示で、更新前と全要素を比べて差分0。ビルド版でタスクの追加・Undo・Redo・ドラッグ・再読み込み後の保持を確認した。ファイル保存（File System Access API）は確かめていない。
+- 注意: 既定のビルド対象が Chrome 87 から 107 に上がった。更新を取り込んだ環境では `npm ci` が要る。
+- 関係するコミット: 70130e1（依存の更新）
