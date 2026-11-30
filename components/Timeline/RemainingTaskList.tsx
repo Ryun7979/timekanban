@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Task, Category } from '../../types';
 import { getTaskDisplayName } from '../../utils/taskUtils';
 import { getColorDef } from '../../utils/colors';
-import { parseLocalDate } from '../../utils/dateUtils';
+import { diffDays, formatDaysLeft, toLocalDateStr } from '../../utils/dateUtils';
 
 interface RemainingTaskListProps {
     tasks: Task[];
@@ -78,21 +78,16 @@ export const RemainingTaskList: React.FC<RemainingTaskListProps> = ({ tasks, cat
                     const totalSubtasks = task.subtasks?.length || 0;
 
                     // 期限チェック
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const taskDate = parseLocalDate(task.date);
-                    taskDate.setHours(0, 0, 0, 0);
-                    const diffTime = taskDate.getTime() - today.getTime();
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    const daysLeft = diffDays(toLocalDateStr(new Date()), task.date);
 
                     let alertIcon = null;
-                    if (diffDays < 0) {
+                    if (daysLeft < 0) {
                         alertIcon = (
                             <span className="text-[10px] text-red-500 font-bold bg-red-100 px-1 rounded ml-1 flex items-center" title="期限切れ">
                                 !
                             </span>
                         );
-                    } else if (diffDays >= 0 && diffDays <= 2) {
+                    } else if (daysLeft >= 0 && daysLeft <= 2) {
                         alertIcon = (
                             <span className="text-[10px] text-amber-600 font-bold bg-amber-100 px-1 rounded ml-1 flex items-center" title="期限間近">
                                 ⚠
@@ -104,18 +99,19 @@ export const RemainingTaskList: React.FC<RemainingTaskListProps> = ({ tasks, cat
                         <div
                             key={task.id}
                             onClick={() => handleTaskClick(task)}
-                            className={`group p-1.5 rounded-md border ${diffDays < 0 ? 'border-red-200' : 'border-slate-100'} hover:border-blue-200 hover:bg-blue-50/30 cursor-pointer transition-all shadow-sm hover:shadow-md relative overflow-hidden`}
+                            className={`group p-1.5 rounded-md border ${daysLeft < 0 ? 'border-red-200' : 'border-slate-100'} hover:border-blue-200 hover:bg-blue-50/30 cursor-pointer transition-all shadow-sm hover:shadow-md relative overflow-hidden`}
                         >
                             <div className={`absolute left-0 top-0 bottom-0 w-1 ${colorDef.value}`}></div>
 
                             <div className="pl-2">
                                 <div className="flex justify-between items-center mb-0.5">
-                                    <span className="text-[10px] text-slate-400 font-medium bg-slate-100 px-1.5 rounded truncate max-w-[120px]">
+                                    <span className="text-[10px] text-slate-400 font-medium bg-slate-100 px-1.5 rounded truncate min-w-0 max-w-[120px]">
                                         {getCategoryName(task.categoryId)}
                                     </span>
-                                    <div className="flex items-center">
-                                        <span className={`text-[10px] font-medium whitespace-nowrap ml-2 ${diffDays < 0 ? 'text-red-500 font-bold' : diffDays <= 2 ? 'text-amber-600' : 'text-slate-500'}`}>
+                                    <div className="flex flex-shrink-0 items-center">
+                                        <span className={`text-[10px] font-medium whitespace-nowrap ml-2 ${daysLeft < 0 ? 'text-red-500 font-bold' : daysLeft <= 2 ? 'text-amber-600' : 'text-slate-500'}`}>
                                             {task.date}
+                                            <span className="ml-1">{formatDaysLeft(daysLeft)}</span>
                                         </span>
                                         {alertIcon}
                                     </div>

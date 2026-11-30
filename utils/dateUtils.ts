@@ -31,6 +31,12 @@ export const diffDays = (a: string, b: string): number => {
     return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
 };
 
+/** 締切日までの残り日数を、表示用の文字列にする */
+export const formatDaysLeft = (daysLeft: number): string => {
+    if (daysLeft === 0) return '今日';
+    return daysLeft > 0 ? `あと${daysLeft}日` : `${-daysLeft}日超過`;
+};
+
 /** n か月ずらす。ずらした先の月にその日がなければ、月末にする（1/31 の1か月後は 2/28） */
 export const addMonths = (date: Date, n: number): Date => {
     const y = date.getFullYear();
