@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Task, Category, CalendarEvent, DialogType, DialogOptions } from '../types';
 import { buildExportData, ExportOverrides } from '../utils/exportData';
+import { decideAutoReload } from '../utils/autoReload';
 
 
 interface UseFileOperationsProps {
@@ -30,6 +31,8 @@ interface UseFileOperationsProps {
 
     openDialog: (type: DialogType, options?: DialogOptions) => void;
     closeDialog: () => void;
+    // 別のダイアログを開いている間は、自動リロードの確認を出さない
+    isDialogOpen: boolean;
 }
 
 export const useFileOperations = ({
@@ -43,11 +46,25 @@ export const useFileOperations = ({
     autoUpdateEnabled,
     currentFileHandle, setCurrentFileHandle,
     saveFile, saveFileAs, readFile, pickFile, reloadFile, restoreLastHandle,
-    openDialog, closeDialog
+    openDialog, closeDialog,
+    isDialogOpen
 }: UseFileOperationsProps) => {
 
     const lastModifiedRef = useRef<number>(0);
     const isSaving = useRef(false);
+    // 手元に、ファイルへ保存していない変更があるか。変更は必ず tryAutoSave を通るので、そこで記録する
+    const hasUnsavedChangesRef = useRef(false);
+    // 変更の通し番号。保存中に次の変更が来たとき、古い保存の成功で「保存済み」にしないため
+    const changeSeqRef = useRef(0);
+    // 最後に自動リロードの確認を出した版（同じ版で何度も尋ねないため）
+    const promptedModifiedRef = useRef(0);
+    const isDialogOpenRef = useRef(isDialogOpen);
+    isDialogOpenRef.current = isDialogOpen;
+
+    // 保存が成功したら、その間に次の変更が来ていなければ「保存済み」にする
+    const markSaved = (seq: number) => {
+        if (changeSeqRef.current === seq) hasUnsavedChangesRef.current = false;
+    };
     const [showAutoSaveSuccess, setShowAutoSaveSuccess] = useState(false);
     const [showAutoSaveError, setShowAutoSaveError] = useState(false);
 
@@ -85,6 +102,8 @@ export const useFileOperations = ({
                     replaceData({ categories: data.categories, tasks: data.tasks, events: data.events || undefined });
 
                     setCurrentFileHandle(fileHandle);
+                    hasUnsavedChangesRef.current = false;
+                    promptedModifiedRef.current = 0;
 
                     if (fileHandle) {
                         fileHandle.getFile().then((f: File) => {
@@ -155,10 +174,34 @@ export const useFileOperations = ({
             if (isSaving.current) return;
             try {
                 const file = await currentFileHandle.getFile();
-                if (file.lastModified > lastModifiedRef.current) {
+                const action = decideAutoReload({
+                    fileModified: file.lastModified,
+                    lastModified: lastModifiedRef.current,
+                    hasUnsavedChanges: hasUnsavedChangesRef.current,
+                    promptedModified: promptedModifiedRef.current,
+                    isDialogOpen: isDialogOpenRef.current,
+                });
+                if (action === 'reload') {
                     console.log("File change detected, reloading...");
                     const data = await readFile(file);
                     processImportedData(data, currentFileHandle, true); // silent reload
+                } else if (action === 'confirm') {
+                    // 手元に未保存の変更があるので、黙って上書きせずに尋ねる
+                    promptedModifiedRef.current = file.lastModified;
+                    openDialog('confirm', {
+                        title: '外部でファイルが変更されました',
+                        message: '開いているファイルが、ほかの場所で変更されました。\n\n読み込み直すと、手元の未保存の変更は失われます。読み込み直しますか？\n\n※キャンセルすると、手元の内容のまま作業を続けられます。上書き保存するときに、競合の確認が出ます。',
+                        onConfirm: async () => {
+                            try {
+                                const latest = await currentFileHandle.getFile();
+                                const data = await readFile(latest);
+                                processImportedData(data, currentFileHandle, true);
+                                closeDialog();
+                            } catch (err: any) {
+                                openDialog('alert', { title: 'リロードエラー', message: `ファイルの読み込みに失敗しました。\n${err.message || '不明なエラー'}` });
+                            }
+                        }
+                    });
                 }
             } catch (e) {
                 console.warn("Auto update check failed:", e);
@@ -167,10 +210,12 @@ export const useFileOperations = ({
 
         const interval = setInterval(checkFile, 1000);
         return () => clearInterval(interval);
-    }, [autoUpdateEnabled, currentFileHandle, readFile, processImportedData]);
+    }, [autoUpdateEnabled, currentFileHandle, readFile, processImportedData, openDialog, closeDialog]);
 
     // --- Try Auto Save ---
     const tryAutoSave = useCallback(async (overrides?: ExportOverrides) => {
+        hasUnsavedChangesRef.current = true;
+        const seq = ++changeSeqRef.current;
         if (!autoSaveEnabled || !currentFileHandle) return;
 
         try {
@@ -178,6 +223,7 @@ export const useFileOperations = ({
             const data = getExportData(overrides);
             await saveFile(data, { checkCollision: true, lastModified: lastModifiedRef.current });
             console.log("Auto-saved successfully.");
+            markSaved(seq);
 
             if (currentFileHandle) {
                 try {
@@ -237,8 +283,10 @@ export const useFileOperations = ({
 
         try {
             isSaving.current = true;
+            const seq = changeSeqRef.current;
             const data = getExportData();
             await saveFile(data, { checkCollision: true, lastModified: lastModifiedRef.current });
+            markSaved(seq);
 
             if (currentFileHandle) {
                 try {
@@ -262,8 +310,10 @@ export const useFileOperations = ({
                     message: 'ファイルが外部で変更されています。\n強制的に上書きしますか？',
                     onConfirm: async () => {
                         try {
+                            const seq = changeSeqRef.current;
                             const data = getExportData();
                             await saveFile(data, { checkCollision: false });
+                            markSaved(seq);
                             if (currentFileHandle) {
                                 const file = await currentFileHandle.getFile();
                                 lastModifiedRef.current = file.lastModified;

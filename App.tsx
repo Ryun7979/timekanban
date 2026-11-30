@@ -71,7 +71,8 @@ const App: React.FC = () => {
     autoSaveEnabled, setAutoSaveEnabled,
     autoUpdateEnabled,
     ...fileSystem,
-    openDialog, closeDialog
+    openDialog, closeDialog,
+    isDialogOpen: dialogOpen
   });
 
   const taskOps = useTaskOperations({
