@@ -19,7 +19,10 @@ describe('buildCalendarItems', () => {
         expect(build([task()])[0]).toMatchObject({ key: 't:t1', title: '設計', start: '2026-12-31', end: '2027-01-01' });
     });
     it('イベントの終了日も翌日にする', () => {
-        expect(build([], [event])[0]).toMatchObject({ key: 'e:e1', start: '2026-02-27', end: '2026-03-01', colorId: '11' });
+        expect(build([], [event])[0]).toMatchObject({ key: 'e:e1', start: '2026-02-27', end: '2026-03-01' });
+    });
+    it('予定に色を付けない（カレンダーの色で表示させる）', () => {
+        for (const item of build([task({ color: 'bg-red-500' })], [event])) expect(item).not.toHaveProperty('colorId');
     });
     it('説明に、メモ・カテゴリ・担当者を入れる', () => {
         const { description } = build([task({ assignee: '山田' })])[0];

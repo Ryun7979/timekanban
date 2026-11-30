@@ -11,7 +11,6 @@ export interface CalendarItem {
     description: string;
     start: string; // YYYY-MM-DD
     end: string;   // YYYY-MM-DD（この日を含まない）
-    colorId: string;
     hash: string;
 }
 
@@ -38,17 +37,6 @@ export interface CalendarSettings {
 export const EMPTY_SETTINGS: CalendarSettings = { url: '', secret: '', boards: [], renamedFrom: {} };
 
 // --- 予定への変換 ---
-
-// Googleカレンダーの予定の色番号
-const COLOR_IDS: Record<string, string> = {
-    'bg-blue-500': '9',
-    'bg-emerald-500': '10',
-    'bg-red-500': '11',
-    'bg-amber-500': '5',
-    'bg-purple-500': '3',
-    'bg-pink-500': '4',
-    'bg-slate-500': '8',
-};
 
 // 変わったかどうかを見分けるための短い値（cyrb53）
 const hashText = (text: string): string => {
@@ -85,7 +73,6 @@ export const buildCalendarItems = (tasks: Task[], categories: Category[], events
             description: [t.description, category && `カテゴリ: ${category}`, assignee && `担当: ${assignee}`, NOTE].filter(Boolean).join('\n'),
             start: t.date,
             end: addDays(t.date, 1),
-            colorId: COLOR_IDS[t.color ?? ''] ?? '9',
         });
     }),
     ...events.map(e => withHash({
@@ -94,7 +81,6 @@ export const buildCalendarItems = (tasks: Task[], categories: Category[], events
         description: NOTE,
         start: e.startDate,
         end: addDays(e.endDate, 1),
-        colorId: COLOR_IDS[e.color] ?? '9',
     })),
 ];
 
