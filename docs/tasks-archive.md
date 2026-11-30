@@ -40,3 +40,12 @@
 - 完了の条件: `npm run check` が通る。権限がない状態で起動しても、モーダルが出ない。
 - 進捗メモ: 2026-11-30 完了（T2 と同じセッション）。権限がないときの確認モーダルと、そこから権限を求める処理を消した。画面では OPFS のファイルハンドルを IndexedDB に入れ、`queryPermission` が `prompt` を返すようにして起動し直した。変更前のコードではモーダルが出て、変更後は出ないことを確かめた。権限が残っているときは、これまでどおり自動で読み込まれた。
 - 関係するコミット: 5cee4bf（修正）
+
+## T3. アプリ名・アイコンの変更が自動保存されない
+- 状態: 完了（2026-11-30）
+- 症状: 設定画面でアプリ名・アイコンを変えても、自動保存が ON のときにファイルへ書き込まれない。次の自動リロードで元に戻る可能性がある。
+- 関係する場所: `hooks/useTaskOperations.ts` の `openSettings`（`onSettingsSave`）、`hooks/useFileOperations.ts` の `getExportData` / `tryAutoSave`（`appName` / `appIcon` を上書きできない）
+- 方針（2026-11-30 にユーザーと決定）: 不具合として直す。設定の保存で自動保存を呼ぶ。Undo の対象にはしない。
+- 完了の条件: 自動保存 ON で名前・アイコンを変えると、ファイルに新しい値が書き込まれる。`npm run check` が通る。
+- 進捗メモ: 2026-11-30 完了。`utils/exportData.ts` の `buildExportData` で `appName` / `appIcon` を上書きできるようにし、`onSettingsSave` から `tryAutoSave` を呼ぶ。`npm run check` が通り、画面でもファイルに新しい名前とアイコンが書き込まれることを確かめた。
+- 関係するコミット: b0ce967（修正とテスト）
