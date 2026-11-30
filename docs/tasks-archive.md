@@ -82,3 +82,15 @@
 - 進捗メモ: 2026-11-30 完了。`npm audit` は 12件 → 0件（残したものはなし。更新前も `--omit=dev` は0件）。vite 5.4.21 → 7.3.8、vitest 3.2.7 → 4.1.12、plugin-react 4.7.0 → 5.2.0。別セッションの開発サーバーが動いていたため `node_modules` には触れず、同じ lock を `npm ci` で入れた複製で検証した。`npm run check` は通過。画面は開発版・ビルド版それぞれ7通りの表示で、更新前と全要素を比べて差分0。ビルド版でタスクの追加・Undo・Redo・ドラッグ・再読み込み後の保持を確認した。ファイル保存（File System Access API）は確かめていない。
 - 注意: 既定のビルド対象が Chrome 87 から 107 に上がった。更新を取り込んだ環境では `npm ci` が要る。
 - 関係するコミット: 70130e1（依存の更新）
+
+## T8. Tailwind CSS を CDN 読み込みから Vite へ組み込む
+- 状態: 完了（2026-11-30）
+- 内容: `index.html` で `cdn.tailwindcss.com` を読み込んでいる。本番では非推奨で、オフラインではスタイルが効かない。T5 から分けた（2026-11-30）。
+- 決めること: Tailwind の版。CDN は v3 系なので、v4 にすると見た目が変わるおそれがある。Vite は T6 で 7 系に上げた。
+- 完了の条件: `npm run check` が通り、`npm run dev` とビルド後の画面で見た目が変わっていない。README と CLAUDE.md の CDN の記述も直す。
+- 決定（2026-11-30、ユーザーと）: CDN と同じ v3.4.17 に固定する。autoprefixer は入れない。
+- 設計: `index.css` を新設し、独自スタイルの後に `@tailwind` の3行を置く（CDN での適用順を保つため）。`tailwind.config.js` は `content` だけを書く（`./index.html`、`./*.{ts,tsx}`、`./{components,hooks,utils}/**/*.{ts,tsx}`）。`vite.config.ts` の `css.postcss.plugins` に `tailwindcss()` を足し、`index.tsx` で `index.css` を読み込み、`index.html` の CDN と style を消す。
+- 進捗メモ: 2026-11-30 完了。`npm run check` は通過（テスト24件）、`npm audit` は0件。画面は開発版・ビルド版それぞれ18通りの表示（幅1440）で、のべ13,501要素の位置・大きさ・計算済みスタイルを変更前と比べて差分0。ビルド版では CSS 変数の文字列を除いた（圧縮で `0.5` が `.5` になるだけのため）。角丸をわざと変えると差分が出ることも確かめた。外部への通信は0件。
+- 残る違い: `transition-colors` の対象から `-webkit-text-decoration-color` が消える（CDN が付けていた別名。標準の `text-decoration-color` は残る）。比較中は transition を止めていた。
+- 注意: 取り込んだ環境では `npm ci` が要る。
+- 関係するコミット: 5eaecd0（組み込み）

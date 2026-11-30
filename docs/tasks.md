@@ -13,9 +13,4 @@
 
 ---
 
-## T8. Tailwind CSS を CDN 読み込みから Vite へ組み込む
-- 状態: 要相談
-- 内容: `index.html` で `cdn.tailwindcss.com` を読み込んでいる。本番では非推奨で、オフラインではスタイルが効かない。T5 から分けた（2026-11-30）。
-- 決めること: Tailwind の版。CDN は v3 系なので、v4 にすると見た目が変わるおそれがある。Vite は T6 で 7 系に上げた。
-- 完了の条件: `npm run check` が通り、`npm run dev` とビルド後の画面で見た目が変わっていない。README と CLAUDE.md の CDN の記述も直す。
-- 進捗メモ: なし
+（未完了のタスクはありません）
