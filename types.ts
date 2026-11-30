@@ -54,6 +54,7 @@ export interface DialogOptions {
   currentAppName?: string;
   currentAppIcon?: string;
   currentFileName?: string; // Added: Display current file name
+  showSyncHelp?: boolean; // カレンダー同期の手順を開いた状態で始める
   onSettingsSave?: (name: string, icon: string) => void;
   onResetData?: () => void; // Callback for data reset
   // For calendar picker

@@ -45,3 +45,12 @@ export const formatViewRange = ({ start, end }: DateRange): string => {
     const format = (d: Date) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
     return `${format(start)} - ${format(end)}`;
 };
+
+/** 時間軸の左上に出す期間。狭い欄に収まるよう、年をまたぐときは2行に分ける */
+export const formatMonthSpan = (months: MonthDays[]): string[] => {
+    const first = months[0];
+    const last = months[months.length - 1];
+    const from = `${first.year}/${first.month + 1}`;
+    if (first.year !== last.year) return [`${from} –`, `${last.year}/${last.month + 1}`];
+    return [first.month === last.month ? from : `${from} – ${last.month + 1}`];
+};

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getViewRange, getMonthsInRange, formatViewRange } from './viewRange';
+import { getViewRange, getMonthsInRange, formatViewRange, formatMonthSpan } from './viewRange';
 import { toLocalDateStr, parseLocalDate, diffDays } from './dateUtils';
 import { ViewMode } from '../types';
 
@@ -49,4 +49,15 @@ describe('formatViewRange', () => {
     it('開始日と終了日を年から書く', () =>
         expect(formatViewRange({ start: parseLocalDate('2025-11-30'), end: parseLocalDate('2027-11-30') }))
             .toBe('2025/11/30 - 2027/11/30'));
+});
+
+describe('formatMonthSpan', () => {
+    it('同じ年は1行にまとめる', () =>
+        expect(formatMonthSpan(months('2026-01-15', '2026-06-15'))).toEqual(['2026/1 – 6']));
+
+    it('年をまたぐときは2行に分ける', () =>
+        expect(formatMonthSpan(months('2026-05-30', '2027-05-30'))).toEqual(['2026/5 –', '2027/5']));
+
+    it('1つの月だけなら、その月だけを書く', () =>
+        expect(formatMonthSpan(months('2026-11-10', '2026-11-12'))).toEqual(['2026/11']));
 });

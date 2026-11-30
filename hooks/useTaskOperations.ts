@@ -282,12 +282,13 @@ export const useTaskOperations = ({
     }, [events, updateData, tryAutoSave]);
 
     // --- Settings ---
-    const openSettings = useCallback(() => {
+    const openSettings = useCallback((showSyncHelp = false) => {
         openDialog('settings', {
             title: 'アプリ設定',
             currentAppName: appName,
             currentAppIcon: appIcon,
             currentFileName: currentFileName,
+            showSyncHelp,
             onSettingsSave: (name, icon) => {
                 setAppName(name);
                 setAppIcon(icon);

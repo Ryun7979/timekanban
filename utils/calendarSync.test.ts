@@ -3,7 +3,7 @@ import { CalendarEvent, Category, Task } from '../types';
 import {
     buildCalendarItems, buildGasScript, canEnableBoard, fingerprint, isValidGasUrl,
     applySettings, parseSettings, sendToCalendar, EMPTY_SETTINGS,
-    applyPickBoard, parsePick, pickTasks, setPicked, EMPTY_PICK,
+    applyPickBoard, parsePick, pickTasks, prunePick, setPicked, EMPTY_PICK, PICK_LIMIT,
 } from './calendarSync';
 import { DEFAULT_APP_NAME } from './constants';
 
@@ -167,5 +167,26 @@ describe('sendToCalendar', () => {
     it('通信の失敗を例外にしない', async () => {
         const f = async () => { throw new TypeError('Failed to fetch'); };
         expect(await sendToCalendar('u', payload, f)).toMatchObject({ ok: false, code: 'network' });
+    });
+});
+
+describe('prunePick', () => {
+    const pick = (taskIds: string[]) => ({ boards: ['A'], taskIds });
+
+    it('上限以内なら、今のボードに無い ID も残す', () => {
+        const p = pick(['old', 't1']);
+        expect(prunePick(p, ['t1'], 2)).toBe(p);
+    });
+
+    it('上限を超えたら、今のボードに無い ID を古い順に消す', () =>
+        expect(prunePick(pick(['a', 't1', 'b', 'c']), ['t1'], 2)).toEqual(pick(['t1', 'c'])));
+
+    it('今のボードの ID は、上限を超えていても消さない', () =>
+        expect(prunePick(pick(['t1', 'a', 't2', 't3']), ['t1', 't2', 't3'], 2)).toEqual(pick(['t1', 't2', 't3'])));
+
+    it('既定の上限は 1000 件', () => {
+        const ids = Array.from({ length: PICK_LIMIT + 1 }, (_, i) => `id${i}`);
+        expect(PICK_LIMIT).toBe(1000);
+        expect(prunePick(pick(ids), []).taskIds).toEqual(ids.slice(1));
     });
 });

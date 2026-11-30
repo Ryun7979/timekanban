@@ -18,6 +18,9 @@ import { getViewRange, formatViewRange } from './utils/viewRange';
 import { writeStorage, hasStorageWriteError, subscribeStorageWriteError } from './utils/storage';
 import { parseViewSettings, VIEW_SETTINGS_KEY, ViewSettings } from './utils/viewSettings';
 
+// 直し方が、設定画面の「手順」に載っている同期のエラー
+const HELP_ERROR_CODES = ['auth', 'network'];
+
 const App: React.FC = () => {
   useFitScale();
 
@@ -186,7 +189,7 @@ const App: React.FC = () => {
         currentFileName={currentFileHandle?.name}
         showAutoSaveSuccess={fileOps.showAutoSaveSuccess}
         autoSaveError={fileOps.autoSaveError}
-        onOpenSettings={taskOps.openSettings}
+        onOpenSettings={() => taskOps.openSettings()}
         onQuickSave={fileOps.handleQuickSave}
         onReload={fileOps.handleReload}
         onExport={fileOps.handleExport}
@@ -266,14 +269,24 @@ const App: React.FC = () => {
             />
           </div>
 
-          {calendarSync.status.message && (
+          {calendarSync.status.message && (calendarSync.status.state === 'error' ? (
+            <button
+              type="button"
+              onClick={() => taskOps.openSettings(HELP_ERROR_CODES.includes(calendarSync.status.code ?? ''))}
+              className="flex-none px-4 py-2 border-t border-slate-100 text-xs text-left text-red-600 hover:bg-red-50 transition-colors flex items-center gap-2"
+              title={`${calendarSync.status.message}（クリックで設定を開く）`}
+            >
+              <span className="flex-1 min-w-0 truncate">Googleカレンダー: {calendarSync.status.message}</span>
+              <span className="flex-shrink-0 font-medium underline">設定を開く</span>
+            </button>
+          ) : (
             <div
-              className={`flex-none px-4 py-2 border-t border-slate-100 text-xs truncate ${calendarSync.status.state === 'error' ? 'text-red-600' : 'text-slate-400'}`}
+              className="flex-none px-4 py-2 border-t border-slate-100 text-xs truncate text-slate-400"
               title={calendarSync.status.message}
             >
               Googleカレンダー: {calendarSync.status.message}
             </div>
-          )}
+          ))}
 
           {/* Settings in Sidebar */}
           <div className="flex-none px-4 py-3 border-t border-slate-100 bg-slate-50 flex gap-6">

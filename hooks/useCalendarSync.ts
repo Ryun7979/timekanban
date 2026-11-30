@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Task, Category, CalendarEvent } from '../types';
 import { createSerialQueue } from '../utils/serialQueue';
+import { isFinished } from '../utils/taskUtils';
 import { writeStorage } from '../utils/storage';
 import {
-    applyPickBoard, applySettings, buildCalendarItems, canEnableBoard, collectKnownIds, fingerprint, isFinished,
-    isValidGasUrl, parsePick, parseSettings, pickTasks, sendToCalendar, setPicked, CalendarPick,
+    applyPickBoard, applySettings, buildCalendarItems, canEnableBoard, collectKnownIds, fingerprint,
+    isValidGasUrl, parsePick, parseSettings, pickTasks, prunePick, sendToCalendar, setPicked, CalendarPick,
 } from '../utils/calendarSync';
 
 const SETTINGS_KEY = 'kanban-calendar-sync';
@@ -143,7 +144,9 @@ export const useCalendarSync = ({ board, tasks, categories, events }: UseCalenda
     }, []);
 
     const setTaskPicked = useCallback((taskId: string, on: boolean) => {
-        updatePick(prev => setPicked(prev, taskId, on));
+        // 作ったばかりのタスクはまだ tasks に無いので、ID を足して守る
+        const currentIds = [...latest.current.tasks.map(t => t.id), taskId];
+        updatePick(prev => prunePick(setPicked(prev, taskId, on), currentIds));
     }, [updatePick]);
 
     const saveSettings = useCallback((form: CalendarForm, oldName: string, newName: string) => {

@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Task, Category } from '../../types';
-import { getTaskDisplayName } from '../../utils/taskUtils';
+import { getTaskDisplayName, isFinished, isOverdue } from '../../utils/taskUtils';
 import { getColorDef } from '../../utils/colors';
 import { diffDays, formatDaysLeft, toLocalDateStr } from '../../utils/dateUtils';
 
@@ -13,22 +13,15 @@ interface RemainingTaskListProps {
 export const RemainingTaskList: React.FC<RemainingTaskListProps> = ({ tasks, categories, onDateSelect }) => {
     // 完了していないタスクを抽出し、日付順にソート
     const remainingTasks = useMemo(() => {
-        return tasks.filter(task => {
-            // 親タスクが完了済みとしてマークされている場合は除外
-            if (task.isCompleted || task.isDone) return false;
-
-            // サブタスクがある場合、すべてのサブタスクが完了していれば除外
-            if (task.subtasks && task.subtasks.length > 0) {
-                return !task.subtasks.every(s => s.completed);
-            }
-
-            // サブタスクがなく、完了マークもなければ表示
-            return true;
-        }).sort((a, b) => {
+        return tasks.filter(task => !isFinished(task)).sort((a, b) => {
             if (a.date !== b.date) return a.date.localeCompare(b.date);
             return a.title.localeCompare(b.title);
         });
     }, [tasks]);
+
+    const listRef = useRef<HTMLDivElement>(null);
+    const today = toLocalDateStr(new Date());
+    const overdueCount = remainingTasks.filter(task => isOverdue(task, today)).length;
 
     const handleTaskClick = (task: Task) => {
         const element = document.getElementById(`task-card-${task.id}`);
@@ -65,12 +58,25 @@ export const RemainingTaskList: React.FC<RemainingTaskListProps> = ({ tasks, cat
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                 </svg>
                 残タスク一覧
-                <span className="ml-auto text-xs font-normal bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
-                    {remainingTasks.length}
-                </span>
+                <div className="ml-auto flex items-center gap-1.5">
+                    {overdueCount > 0 && (
+                        // 日付順なので、期限切れは一覧の先頭に並ぶ
+                        <button
+                            type="button"
+                            onClick={() => listRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                            className="text-xs font-medium bg-red-100 text-red-600 hover:bg-red-200 px-2 py-0.5 rounded-full transition-colors"
+                            title="予定日を過ぎた未完了のタスク（クリックで先頭へ）"
+                        >
+                            期限切れ {overdueCount}
+                        </button>
+                    )}
+                    <span className="text-xs font-normal bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full" title="未完了タスク数">
+                        {remainingTasks.length}
+                    </span>
+                </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
+            <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
                 {remainingTasks.map(task => {
                     const colorDef = getColorDef(task.color);
                     const displayName = getTaskDisplayName(task);
@@ -78,7 +84,7 @@ export const RemainingTaskList: React.FC<RemainingTaskListProps> = ({ tasks, cat
                     const totalSubtasks = task.subtasks?.length || 0;
 
                     // 期限チェック
-                    const daysLeft = diffDays(toLocalDateStr(new Date()), task.date);
+                    const daysLeft = diffDays(today, task.date);
 
                     let alertIcon = null;
                     if (daysLeft < 0) {

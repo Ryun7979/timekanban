@@ -1,7 +1,7 @@
 import { CalendarEvent, Category, Task } from '../types';
 import { DEFAULT_APP_NAME } from './constants';
 import { addDays } from './dateUtils';
-import { getTaskDisplayName } from './taskUtils';
+import { getTaskDisplayName, isFinished } from './taskUtils';
 
 // Googleカレンダーへの書き出し（一方向）。GAS 側の処理は gas/Code.gs
 
@@ -56,9 +56,6 @@ const withHash = (item: Omit<CalendarItem, 'hash'>): CalendarItem => ({ ...item,
 
 const taskKey = (t: Task) => `t:${t.id}`;
 const eventKey = (e: CalendarEvent) => `e:${e.id}`;
-
-export const isFinished = (t: Task): boolean =>
-    !!t.isDone || (t.subtasks.length > 0 ? t.subtasks.every(s => s.completed) : !!t.isCompleted);
 
 const NOTE = 'TimeKanban から書き出した予定です（ここでの変更は反映されません）';
 
@@ -162,6 +159,20 @@ export const pickTasks = (tasks: Task[], pick: CalendarPick, board: string): Tas
 export const setPicked = (pick: CalendarPick, taskId: string, on: boolean): CalendarPick => {
     const others = pick.taskIds.filter(id => id !== taskId);
     return { ...pick, taskIds: on ? [...others, taskId] : others };
+};
+
+/** 記録に残す、同期が ON のタスクの数 */
+export const PICK_LIMIT = 1000;
+
+/**
+ * 削除したタスクの ID が増え続けないよう、上限を超えた分を古い順に消す。
+ * 別のボードのタスクや Undo で戻るタスクと区別できないので、上限までは消さず、今のボードにあるものも消さない
+ */
+export const prunePick = (pick: CalendarPick, currentIds: string[], limit = PICK_LIMIT): CalendarPick => {
+    let excess = pick.taskIds.length - limit;
+    if (excess <= 0) return pick;
+    const keep = new Set(currentIds);
+    return { ...pick, taskIds: pick.taskIds.filter(id => keep.has(id) || excess-- <= 0) };
 };
 
 /** 設定画面で選んだ方式を反映する。カードの ON/OFF は変えない */

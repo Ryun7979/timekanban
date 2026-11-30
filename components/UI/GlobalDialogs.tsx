@@ -44,10 +44,10 @@ export const GlobalDialogs: React.FC<GlobalDialogsProps> = ({
     const closeHelp = useCallback(() => setHelpOpen(false), []);
     const settingsOpen = isOpen && type === 'settings';
 
-    // 設定画面を閉じたら、次は手順を閉じた状態から始める
+    // 手順は閉じた状態から始める。同期のエラーから開いたときだけ、開いて始める
     useEffect(() => {
-        if (!settingsOpen) setHelpOpen(false);
-    }, [settingsOpen]);
+        setHelpOpen(settingsOpen && !!props.showSyncHelp);
+    }, [settingsOpen, props.showSyncHelp]);
 
     if (!isOpen) return null;
 

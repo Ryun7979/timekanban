@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Category, GroupByMode, Task } from '../../types';
 import { getTaskDisplayName } from '../../utils/taskUtils';
+import { formatMonthSpan } from '../../utils/viewRange';
 import { COLORS_LIST, getColorDef } from '../../utils/colors';
 
 interface CategoryColorPickerProps {
@@ -138,19 +139,9 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
         <div className="flex border-b border-slate-200 bg-slate-50 sticky top-0 z-[4900] shadow-sm min-w-max">
             {/* Sticky Month Column */}
             <div className="w-24 flex-shrink-0 p-2 border-r border-slate-200 flex flex-col items-center justify-center text-slate-700 bg-slate-50 sticky left-0 z-[5000] shadow-[1px_0_0_0_rgba(226,232,240,1)]">
-                    <div className="flex flex-col items-center justify-center w-full">
-                        <div className="text-sm font-bold text-slate-700 flex items-center justify-center whitespace-nowrap">
-                            <span>{monthsData[0].month + 1}</span>
-                            <span className="mx-0.5">-</span>
-                            <span>{monthsData[monthsData.length - 1].month + 1}</span>
-                            <span className="text-xs ml-0.5 font-medium">月</span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-medium mt-0.5 whitespace-nowrap">
-                            {monthsData[0].year === monthsData[monthsData.length - 1].year
-                                ? monthsData[0].year
-                                : `${monthsData[0].year}-${monthsData[monthsData.length - 1].year}`}
-                        </div>
-                    </div>
+                    {formatMonthSpan(monthsData).map((line) => (
+                        <div key={line} className="text-xs leading-tight font-bold text-slate-700 whitespace-nowrap">{line}</div>
+                    ))}
             </div>
 
             {/* Sticky Event Column Header */}
@@ -158,7 +149,12 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
                 className="flex-shrink-0 p-2 border-r border-slate-200 flex items-center justify-center text-slate-700 bg-slate-50 font-semibold text-sm transition-all duration-300 sticky left-24 z-[5000] shadow-[1px_0_0_0_rgba(226,232,240,1)]"
                 style={{ width: Math.max(96, (maxLanes * 36) + 16) + 'px' }}
             >
-                {!isCompactMode && "イベント"}
+                {isCompactMode ? (
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-label="イベント">
+                        <title>イベント</title>
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                ) : "イベント"}
             </div>
 
             {columns.map((col) => {
@@ -198,7 +194,7 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
                                 />
                                 <button
                                     onClick={() => onCategoryDelete(col.id)}
-                                    className="absolute top-1 right-1"
+                                    className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                                     title="カテゴリを削除"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
