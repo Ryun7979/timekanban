@@ -13,6 +13,7 @@ import { GlobalDialogs } from './components/UI/GlobalDialogs';
 import { Header } from './components/Layout/Header';
 import { RemainingTaskList } from './components/Timeline/RemainingTaskList';
 import { toLocalDateStr, parseLocalDate, addMonths } from './utils/dateUtils';
+import { getViewRange, formatViewRange } from './utils/viewRange';
 
 const App: React.FC = () => {
   useFitScale();
@@ -127,16 +128,6 @@ const App: React.FC = () => {
     setCurrentDate(addMonths(currentDate, monthsToAdd * factor));
   };
 
-  const getPeriodLabel = () => {
-    const monthsToAdd = viewMode === '1month' ? 1 : viewMode === '3months' ? 3 : 6;
-    const end = addMonths(currentDate, monthsToAdd - 1);
-
-    if (viewMode === '1month') {
-      return currentDate.toLocaleDateString('ja-JP', { month: 'long', year: 'numeric' });
-    }
-    return `${currentDate.toLocaleDateString('ja-JP', { year: 'numeric', month: 'short' })} - ${end.toLocaleDateString('ja-JP', { month: 'short' })}`;
-  };
-
   // --- Computed Columns ---
   const timelineColumns = useMemo(() => {
     if (groupBy === 'category') {
@@ -185,7 +176,7 @@ const App: React.FC = () => {
         fileInputRef={fileOps.fileInputRef}
         onImportFileChange={fileOps.handleImportFileChange}
         onNavigateDate={navigateDate}
-        periodLabel={getPeriodLabel()}
+        periodLabel={formatViewRange(getViewRange(currentDate, viewMode))}
         viewMode={viewMode}
         setViewMode={setViewMode}
         isCompactMode={isCompactMode}

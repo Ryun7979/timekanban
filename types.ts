@@ -72,5 +72,5 @@ export interface ExportData {
   events?: CalendarEvent[];
 }
 
-export type ViewMode = '1month' | '3months' | '6months';
+export type ViewMode = '1month' | '3months' | '6months' | '12months';
 export type GroupByMode = 'category' | 'assignee';

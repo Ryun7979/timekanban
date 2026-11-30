@@ -1,8 +1,9 @@
-import React, { useMemo, useCallback, useRef, useEffect } from 'react';
+import React, { useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { Task, Category, CalendarEvent, ViewMode, GroupByMode, DragGhost } from '../../types';
 import { TimelineHeader } from './TimelineHeader';
 import { TimelineRow, EVENT_COLUMN_ID } from './TimelineRow';
 import { toLocalDateStr, addDays, diffDays } from '../../utils/dateUtils';
+import { getViewRange, getMonthsInRange } from '../../utils/viewRange';
 
 interface TimelineGridProps {
   tasks: Task[];
@@ -47,30 +48,23 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const monthsToShow = viewMode === '1month' ? 1 : viewMode === '3months' ? 3 : 6;
   const ROW_HEIGHT = isCompactMode ? 12 : 48;
 
-  // Start Date Calculation
-  const startDate = useMemo(() => {
-    const d = new Date(currentDate);
-    d.setDate(1);
-    return d;
-  }, [currentDate]);
-
   // Months Data Calculation
-  const monthsData = useMemo(() => {
-    const data = [];
-    for (let i = 0; i < monthsToShow; i++) {
-      const d = new Date(startDate);
-      d.setMonth(d.getMonth() + i);
-      const year = d.getFullYear();
-      const month = d.getMonth();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const days = Array.from({ length: daysInMonth }, (_, j) => j + 1);
-      data.push({ year, month, days });
-    }
-    return data;
-  }, [startDate, monthsToShow]);
+  const monthsData = useMemo(
+    () => getMonthsInRange(getViewRange(currentDate, viewMode)),
+    [currentDate, viewMode]
+  );
+
+  // 各月の先頭の行が、表全体で何行目か
+  const monthOffsets = useMemo(() => {
+    let offset = 0;
+    return monthsData.map(m => {
+      const start = offset;
+      offset += m.days.length;
+      return start;
+    });
+  }, [monthsData]);
 
   // Event Lanes Calculation
   const { eventLanes, maxLanes } = useMemo(() => {
@@ -109,34 +103,10 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   }, []);
 
   // --- Auto Scroll to currentDate ---
-  useEffect(() => {
-    if (!currentDate) return;
-
-    // Set a small timeout to ensure DOM is ready after potential month change
-    const timer = setTimeout(() => {
-      const dateStr = toLocalDateStr(currentDate);
-      const element = document.getElementById(`date-${dateStr}`);
-      const scrollContainer = document.getElementById('timeline-scroll-container');
-
-      if (element && scrollContainer) {
-        // Calculate offset to center the date or show it clearly
-        const containerRect = scrollContainer.getBoundingClientRect();
-        const elementRect = element.getBoundingClientRect();
-
-        // Only scroll if it's outside or partially outside the viewport
-        const isVisible = (
-          elementRect.top >= containerRect.top &&
-          elementRect.bottom <= containerRect.bottom
-        );
-
-        if (!isVisible) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }
-    }, 100);
-
-    return () => clearTimeout(timer);
-  }, [currentDate]);
+  // 期間や行の高さが変わると中心がずれるので、そのつど中心の日を画面中央に戻す
+  useLayoutEffect(() => {
+    document.getElementById(`date-${toLocalDateStr(currentDate)}`)?.scrollIntoView({ block: 'center' });
+  }, [currentDate, viewMode, isCompactMode]);
 
   // --- Handlers ---
 
@@ -249,9 +219,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
       <div className="flex-1 overflow-auto custom-scrollbar relative" id="timeline-scroll-container">
         <div className="min-w-max">
           <TimelineHeader
-            monthsToShow={monthsToShow}
             monthsData={monthsData}
-            currentDate={startDate}
             isCompactMode={isCompactMode}
             maxLanes={maxLanes}
             columns={columns}
@@ -271,7 +239,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
 
                 return (
                   <React.Fragment key={dateStr}>
-                    {d === 1 && (
+                    {dIdx === 0 && (
                       <div className="flex bg-slate-100/80 backdrop-blur-sm border-y border-slate-200 sticky left-0 z-[800] py-1 px-4 shadow-sm">
                         <div className="flex items-baseline gap-2">
                           <span className="text-[10px] font-black text-slate-400 tracking-tighter uppercase">{m.year}</span>
@@ -304,8 +272,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                       onEventDragStart={handleEventDragStart}
                       onEventDragEnd={handleEventDragEnd}
                       onEventClick={onEventClick}
-                      monthIdx={mIdx}
-                      dayIdx={dIdx}
+                      rowIndex={monthOffsets[mIdx] + dIdx}
                     />
                   </React.Fragment>
                 );

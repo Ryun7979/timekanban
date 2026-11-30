@@ -35,15 +35,14 @@ interface TimelineRowProps {
     onEventDragEnd: () => void;
     onEventClick: (event: CalendarEvent) => void;
 
-    monthIdx: number;
-    dayIdx: number;
+    rowIndex: number; // 表全体で何行目か
 }
 
 export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
     dateStr, day, currentDayDate, isWeekend, isToday, isCompactMode, ROW_HEIGHT,
     events, maxLanes, eventLanes, columns, groupBy, tasks, dragGhost,
     onDragOver, onDrop, onCellClick, onTaskClick, onTaskComplete, onTaskDragStart, onTaskDragEnd,
-    onEventDragStart, onEventDragEnd, onEventClick, monthIdx, dayIdx
+    onEventDragStart, onEventDragEnd, onEventClick, rowIndex
 }) => {
     return (
         <div
@@ -70,8 +69,8 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                     width: Math.max(96, (maxLanes * 36) + 16) + 'px',
                     zIndex: (() => {
                         const hasEventStart = events.some(e => e.startDate && e.startDate === dateStr);
-                        const globalDayIndex = monthIdx * 40 + dayIdx;
-                        return hasEventStart ? (4000 + globalDayIndex) : (3000 - globalDayIndex);
+                        // 最大731行。ホバー中の行（4500）と表の見出し（4900）より手前に出さない
+                        return hasEventStart ? (3700 + rowIndex) : (3000 - rowIndex);
                     })()
                 }}
                 onDragOver={(e) => onDragOver(e, dateStr, EVENT_COLUMN_ID)}
@@ -124,7 +123,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                                             )}
                                         </div>
 
-                                        {!isCompactMode && (isStart || (day === 1 && event.startDate < dateStr)) && (
+                                        {!isCompactMode && (isStart || ((day === 1 || rowIndex === 0) && event.startDate < dateStr)) && (
                                             <div
                                                 className={`absolute left-3 top-0 z-30 whitespace-nowrap text-xs font-bold text-slate-700 px-0.5 py-1.5 rounded shadow-sm border border-slate-100 pointer-events-none ${colorDef.lightBg} bg-opacity-90`}
                                                 style={{ writingMode: 'vertical-rl' }}

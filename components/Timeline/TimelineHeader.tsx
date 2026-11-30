@@ -3,9 +3,7 @@ import { Category, GroupByMode, Task } from '../../types';
 import { getTaskDisplayName } from '../../utils/taskUtils';
 
 interface TimelineHeaderProps {
-    monthsToShow: number;
     monthsData: { year: number; month: number; days: number[] }[];
-    currentDate: Date;
     isCompactMode: boolean;
     maxLanes: number;
     columns: Category[];
@@ -17,9 +15,7 @@ interface TimelineHeaderProps {
 }
 
 export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
-    monthsToShow,
     monthsData,
-    currentDate,
     isCompactMode,
     maxLanes,
     columns,
@@ -33,29 +29,19 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
         <div className="flex border-b border-slate-200 bg-slate-50 sticky top-0 z-[4900] shadow-sm min-w-max">
             {/* Sticky Month Column */}
             <div className="w-24 flex-shrink-0 p-2 border-r border-slate-200 flex flex-col items-center justify-center text-slate-700 bg-slate-50 sticky left-0 z-[5000] shadow-[1px_0_0_0_rgba(226,232,240,1)]">
-                {monthsToShow > 1 ? (
                     <div className="flex flex-col items-center justify-center w-full">
                         <div className="text-sm font-bold text-slate-700 flex items-center justify-center whitespace-nowrap">
                             <span>{monthsData[0].month + 1}</span>
                             <span className="mx-0.5">-</span>
-                            <span>{monthsData[monthsToShow - 1].month + 1}</span>
+                            <span>{monthsData[monthsData.length - 1].month + 1}</span>
                             <span className="text-xs ml-0.5 font-medium">月</span>
                         </div>
                         <div className="text-[10px] text-slate-500 font-medium mt-0.5 whitespace-nowrap">
-                            {monthsData[0].year === monthsData[monthsToShow - 1].year
+                            {monthsData[0].year === monthsData[monthsData.length - 1].year
                                 ? monthsData[0].year
-                                : `${monthsData[0].year}-${monthsData[monthsToShow - 1].year}`}
+                                : `${monthsData[0].year}-${monthsData[monthsData.length - 1].year}`}
                         </div>
                     </div>
-                ) : (
-                    <>
-                        <div className="flex items-baseline">
-                            <span className="text-2xl font-bold leading-none">{currentDate.getMonth() + 1}</span>
-                            <span className="text-xs font-medium ml-0.5">月</span>
-                        </div>
-                        <span className="text-[10px] text-slate-400 font-medium">{currentDate.getFullYear()}</span>
-                    </>
-                )}
             </div>
 
             {/* Sticky Event Column Header */}

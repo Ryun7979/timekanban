@@ -227,7 +227,7 @@ export const Header: React.FC<HeaderProps> = ({
                                     onConfirm: (d) => { if (d) setCurrentDate(parseLocalDate(d)); closeDialog(); }
                                 });
                             }}
-                            className="w-40 py-2 bg-white rounded-md shadow-sm font-bold text-slate-700 hover:text-blue-600 transition-colors text-center"
+                            className="w-40 h-10 text-xs bg-white rounded-md shadow-sm font-bold text-slate-700 hover:text-blue-600 transition-colors text-center"
                         >
                             {periodLabel}
                         </button>
@@ -264,6 +264,12 @@ export const Header: React.FC<HeaderProps> = ({
                             >
                                 6ヶ月
                             </button>
+                            <button
+                                onClick={() => setViewMode('12months')}
+                                className={`px-2 py-1.5 text-xs font-semibold rounded-md transition-all ${viewMode === '12months' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                12ヶ月
+                            </button>
                         </div>
 
                         {/* Compact Mode Toggle */}
@@ -272,7 +278,7 @@ export const Header: React.FC<HeaderProps> = ({
                             onClick={() => {
                                 const newMode = !isCompactMode;
                                 setIsCompactMode(newMode);
-                                if (newMode) setViewMode('6months');
+                                if (newMode && viewMode !== '12months') setViewMode('6months');
                             }}
                             className={`px-2 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center gap-1 ${isCompactMode ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-200' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
                             title="圧縮表示（縮小モード）"
