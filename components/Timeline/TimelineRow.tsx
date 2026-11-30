@@ -62,7 +62,7 @@ export const TimelineRow: React.FC<TimelineRowProps> = React.memo(({
                         {parseLocalDate(dateStr).toLocaleDateString('ja-JP', { weekday: 'short' })}
                     </span>
                 )}
-                {isToday && <span className={`text-[9px] bg-blue-600 text-white px-1.5 rounded-full ${isCompactMode ? 'ml-1' : 'mt-1'}`}>{isCompactMode ? '' : '今日'}</span>}
+                {isToday && <span className={`motion-safe:animate-[pulse_3s_ease-in-out_infinite] text-[9px] bg-blue-600 text-white px-1.5 rounded-full ${isCompactMode ? 'ml-1' : 'mt-1'}`}>{isCompactMode ? '' : '今日'}</span>}
             </div>
 
             {/* Event Column Cells (Sticky) */}
