@@ -13,21 +13,16 @@
 
 ---
 
-## T5. AI Studio の名残を片付ける
-- 状態: 要相談（消してよいものを確かめてから）
-- 対象:
-  - `README.md` の Gemini API キーの説明（実際は使っていない）
-  - `index.html` の importmap（React 19・`@google/genai`。Vite でバンドルしているので使われていない）
-  - `index.html` の Tailwind の CDN 読み込み（本番では非推奨。Vite へ組み込むかを決める）
-  - 存在しない `/index.css` の参照（ビルド時に警告が出る）
-  - `tsc_output.txt`（古い型チェックの結果）、空のディレクトリ `docs/bugfix_event_column_scrolling/` `services/`
-  - `metadata.json` の「AIによるタスク支援機能」という説明
-- 完了の条件: `npm run check` が通り、`npm run dev` で見た目が変わっていない。
-- 進捗メモ: なし
-
 ## T6. 依存パッケージの既知の脆弱性に対応する
 - 状態: 要相談
 - 内容: `npm audit` で、Vitest 3 系（GHSA-82fw-gwwq-j7x9 など。4.1.11 以降で修正）と、@babel/core・browserslist などが報告されている。
 - 進め方の案: まず互換性を壊さない `npm audit fix` を当てる。Vitest 4 以降は Vite 6 以降が必要なので、Vite を上げるかを別に相談する。
 - 完了の条件: `npm run check` が通る。`npm audit` の結果と、残したものの理由を記録する。
+- 進捗メモ: なし
+
+## T8. Tailwind CSS を CDN 読み込みから Vite へ組み込む
+- 状態: 要相談
+- 内容: `index.html` で `cdn.tailwindcss.com` を読み込んでいる。本番では非推奨で、オフラインではスタイルが効かない。T5 から分けた（2026-11-30）。
+- 決めること: Tailwind の版。CDN は v3 系なので、v4 にすると見た目が変わるおそれがある。T6 で Vite を上げるかどうかとも関係する。
+- 完了の条件: `npm run check` が通り、`npm run dev` とビルド後の画面で見た目が変わっていない。README と CLAUDE.md の CDN の記述も直す。
 - 進捗メモ: なし

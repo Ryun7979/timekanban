@@ -58,3 +58,17 @@
 - 決めること: 未保存の変更があるときに、確認を出すか、リロードを止めるか、今のままでよいか。
 - 進捗メモ: 2026-11-30 完了。`utils/autoReload.ts`（判定＋テスト）を追加し、`useFileOperations` で未保存の変更を `tryAutoSave` で記録して、保存・読み込みの成功で消す。別のダイアログを開いている間は確認を待つ。`npm run check` は通過。画面では OPFS のファイルで、黙ってリロード／確認／キャンセル後に同じ版で再確認しない／OK で読み込み／編集フォームが開いている間は待つ、を確認した。
 - 関係するコミット: 1bd1845（修正とテスト）
+
+## T5. AI Studio の名残を片付ける
+- 状態: 完了（2026-11-30）
+- 対象:
+  - `README.md` の Gemini API キーの説明（実際は使っていない）
+  - `index.html` の importmap（React 19・`@google/genai`。Vite でバンドルしているので使われていない）
+  - `index.html` の Tailwind の CDN 読み込み（本番では非推奨。Vite へ組み込むかを決める）
+  - 存在しない `/index.css` の参照（ビルド時に警告が出る）
+  - `tsc_output.txt`（古い型チェックの結果）、空のディレクトリ `docs/bugfix_event_column_scrolling/` `services/`
+  - `metadata.json` の「AIによるタスク支援機能」という説明
+- 完了の条件: `npm run check` が通り、`npm run dev` で見た目が変わっていない。
+- 決定（2026-11-30、ユーザーと）: Tailwind の CDN は残し、T8 に分ける。`.env.local` と `package.json` の名前は触らない。
+- 進捗メモ: 2026-11-30 完了。importmap と `/index.css` の参照、`tsc_output.txt`、空のディレクトリを消し、README・`metadata.json`・CLAUDE.md の記述を直した。`npm run check` は通過し、`/index.css` の警告も消えた。画面は9通りの表示で、全要素の位置・大きさ・計算済みスタイルを変更の前後で比べ、差分0。
+- 関係するコミット: 625831d（片付け）
